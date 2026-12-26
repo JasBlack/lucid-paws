@@ -1,13 +1,13 @@
-// All sound is synthesised at start-up (js/fx/dsp.js) and mixed here. See CONTRACT.md for the API.
+// Every effect is synthesised at start-up (js/fx/dsp.js) and mixed here with the recorded music (js/fx/tracks.js). See CONTRACT.md for the API.
 // update(dt, st): speed01, trip, airborne, height, idle; grind, slide, vac, boost, lift, sled (0..1), vacPan (-1..1), sledSurf ('snow' | 'metal'), over (end card is up): all of
 // these fall back to 0 when left out. mood is the level id and is kept until it changes. setChase(0..1) drives the chase music. play(name, { vol, rate, pan, surf, n }).
 import * as D from './fx/dsp.js';
-import { createMusic } from './fx/music.js';
+import { createTracks } from './fx/tracks.js';
 import * as BOSS from './fx/boss-dsp.js';
 
 const SURFS = [0, 1, 2, 3, 4, 5, 6, 7, 8], STRINGS = [110, 146.83, 196, 246.94, 329.63, 440], SAZ = [329.63, 440, 587.33, 880];
 // the air of each place, as multiples of golden hour: how seldom gulls call, how loud, how low; boats; wind low, mid, whistle and its pitch; city hum and hiss; rain; sea
-const AIR = Object.fromEntries(Object.entries({ golden: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], night: [3.5, .5, 1, 1, .75, .55, .6, 1, .7, .6, 0, 0], dream: [1, 1, .55, 1, 1, 1, 1.8, .65, .5, .5, 0, 0],
+const AIR = Object.fromEntries(Object.entries({ golden: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], endless: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], night: [3.5, .5, 1, 1, .75, .55, .6, 1, .7, .6, 0, 0], dream: [1, 1, .55, 1, 1, 1, 1.8, .65, .5, .5, 0, 0],
   tower: [1.3, .8, .9, 1, 1.1, 1, 1.4, .9, .8, .8, 0, 0], domes: [.35, 1.2, 1, 1, 1, 1, 1, 1, .8, .8, 0, 0], market: [4, .4, 1, 2, .6, .5, .3, 1, 1.3, 2, 0, 0], harbour: [.45, 1.2, 1, .8, .7, .6, .5, 1, .7, .8, 0, 1], snow: [99, 0, 1, 3, .8, .7, 1.8, .85, .5, .3, 0, 0],
   tram: [99, 0, 1, 1.5, .5, .35, .2, .8, .9, .6, 1, 0], balloons: [5, .4, .9, 3, .9, .8, 1.2, .8, .3, .3, 0, 0], bigred: [99, 0, 1, 9, .3, .2, 0, 1, 1.4, 1.5, 0, 0], film: [99, 0, 1, 9, 0, 0, 0, 1, 0, 0, 0, 0] }).map(([k, v]) => [k, Object.fromEntries('gullT gullV gullR ferry lo mid whis whisF hum hiss rain sea'.split(' ').map((n, i) => [n, v[i]]))]));
 
@@ -19,11 +19,11 @@ const RANK = { step: 0, prop: 0, roll: 1, land: 1, jump: 1, slide: 1, twist: 1, 
 // the big moments: the music and the air step back, by how much and for how long
 const DUCK = { trip_in: [.45, 2.2], trip_out: [.35, 1.8], win: [.60, 2.6], fanfare: [.65, 1.9], cuke: [.55, 1.0], thief_caught: [.40, 1.1], medal: [.40, 1.2], star: [.35, .6], unlock: [.40, 1.0], checkpoint: [.30, .9], vac_roar: [.35, 1.2], vac_gulp: [.50, .8], fall: [.45, .9], splash: [.40, .7], meow_in: [.4, 1], burp: [.4, .5], box_fire: [.35, .6], gull_dive: [.2, .6], thief_yowl: [.25, .7] };
 
-export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.random() * 2147483000) } = {}) {
+export function createAudio({ context } = {}) {
   let ctx = context || null, sr = 44100, master, sfx, amb, mus, verb, sfxWet, musWet, sfxOut, musOut, musDuck, ambDuck, volM = 1, volE = 1, trimNow = 1, kind = '', music = null, muted = false, started = false, T = 0;
-  const bufs = new Map(), jobs = [], bank = { get: n => bufs.get(n), strings: { oud: [], saz: [], rev: [], bass: [], ney: [], kalim: [], clar: [], reed: [], mbox: [], vib: [], brass: [] } }, last = {}, st = { speed01: 0, trip: 0, height: 0, airborne: false, upright: false, grind: 0, slide: 0, vac: 0, vacPan: 0, boost: 0, lift: 0, sled: 0, sledSurf: 'snow', over: false, mood: 'golden' };
+  const bufs = new Map(), jobs = [], bank = { get: n => bufs.get(n), strings: { oud: [], saz: [], brass: [] } }, last = {}, st = { speed01: 0, trip: 0, height: 0, airborne: false, upright: false, grind: 0, slide: 0, vac: 0, vacPan: 0, boost: 0, lift: 0, sled: 0, sledSurf: 'snow', over: false, mood: 'golden' };
   const variants = {};                                            // name -> [buffer keys]
-  let chase = 0, filed = 0, ceiling = null; const link = { mult: 0, left: 1, total: 0 }; const num = (x, d = 0) => Number.isFinite(x) ? x : d, unit = x => Math.min(1, Math.max(0, num(x)));
+  let chase = 0, filed = 0, ceiling = null; const num = (x, d = 0) => Number.isFinite(x) ? x : d, unit = x => Math.min(1, Math.max(0, num(x)));
   const put = (k, a, r = sr) => { const b = ctx.createBuffer(1, a.length, r); b.copyToChannel(a, 0); bufs.set(k, b); return a; };
   // a job makes one sound: `make` returns samples, or a generator that is stepped a slice at a time; `done` files it. Dark sounds are rendered at half rate.
   const task = (make, done, tag) => jobs.push({ make, done, tag, it: null });
@@ -51,7 +51,7 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
     // gadgets
     s1('stab', () => D.stab_(sr)); h1('boing', () => D.boing(h)); s1('box_in', () => D.boxIn(sr)); s1('box_pop', () => D.boxPop(sr)); h1('kazoo', () => D.kazoo_(h)); s1('rubber', () => D.rubber(sr)); for (const v of [1, 2]) job('coo', 'coo.' + v, () => D.coo(h, v), h); s1('strip', () => D.fizz(sr)); h1('wind_in', () => D.updraft(h)); s1('shake', () => D.shake(sr));
     // chase band, then the creatures
-    raw('davul', () => D.drum2(h, 'davul', 1), h, 'bigred'); for (const k of ['ddum', 'dtek', 'dka']) raw(k, () => D.drum2(sr, k, 1), sr, 'domes market bigred'); voice('bass', 'bass', 55, () => D.bass_(h), h, 'domes market harbour snow tram balloons bigred'); raw('strings', () => D.stringsLoop_(h), h);
+    raw('davul', () => D.drum2(h, 'davul', 1), h, 'bigred'); for (const k of ['ddum']) raw(k, () => D.drum2(sr, k, 1), sr);
     SAZ.forEach((f, i) => voice('saz', 'saz' + i, f, () => D.oud_(sr, f, 5 + f, { saz: true, bright: 0.8 }), sr, 'domes')); raw('zil', () => D.zil(sr, 1)); job('trip_in', 'swell', () => D.whoosh(sr, 2.4, true));
     voice('brass', 'brass', 220, () => D.brass_(h), h, 'bigred'); s1('stamp', () => D.stamp(sr)); s1('lock', () => D.lock(sr)); s1('splash', () => D.splash_(sr));
     raw('vacm', () => D.vacLoop_(h), h, 'bigred'); raw('growl', () => D.growlLoop_(h), h, 'bigred'); job('vac_roar', 'vac_roar', () => D.vacRoar_(h), h);
@@ -63,13 +63,10 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
   }
   // voices only some levels need: made on entering such a level, or the first time somebody asks for one
   const MAKE = {
-    rev: t => STRINGS.slice(2).forEach((f, i) => voice('rev', 'rev' + i, f, function* () { return D.reverse(yield* D.oud_(sr, f, 40 + i, { dur: 1.6 })); }, sr, t)),
-    ney: t => [440, 587.33, 784].forEach((f, i) => voice('ney', 'ney' + i, f, () => D.ney_(sr / 2, f, 60 + i), sr / 2, t)), owl: t => job('owl', 'owl', () => D.owl(sr / 2), sr / 2, t), lamp: t => job('lamp', 'lamp', () => D.lamp_(sr), sr, t),
-    clar: t => [246.94, 392, 622.25].forEach((f, i) => voice('clar', 'clar' + i, f, () => D.clar_(sr / 2, f, 80 + i, i ? 2.4 : 3.2), sr / 2, t)), kalim: t => [440, 880].forEach((f, i) => voice('kalim', 'kalim' + i, f, () => D.kalim(sr, f), sr, t)), reed: t => [196, 392].forEach((f, i) => voice('reed', 'reed' + i, f, () => D.reedLoop_(sr / 2, f), sr / 2, t)),
-    mbox: t => [660, 1320].forEach((f, i) => voice('mbox', 'mbox' + i, f, () => D.mbox(sr, f), sr, t)), vib: t => [220, 440].forEach((f, i) => voice('vib', 'vib' + i, f, () => D.vib(sr / 2, f), sr / 2, t)), sleigh: t => [0, 1].forEach(v => raw('sleigh.' + v, () => D.sleigh(sr, v), sr, t)), brush: t => [0, 1].forEach(v => raw('brush.' + v, () => D.brush(sr, v), sr, t)),
-    puff: t => raw('puff', () => D.puff(sr / 2), sr / 2, t), burner: t => raw('burner', () => D.burner(sr / 2), sr / 2, t), tray: t => raw('tray', () => D.trayLoop_(sr / 2), sr / 2, t),
+    owl: t => job('owl', 'owl', () => D.owl(sr / 2), sr / 2, t), lamp: t => job('lamp', 'lamp', () => D.lamp_(sr), sr, t),
+    burner: t => raw('burner', () => D.burner(sr / 2), sr / 2, t), tray: t => raw('tray', () => D.trayLoop_(sr / 2), sr / 2, t),
   };
-  const KIT = { golden: ['rev'], tower: ['ney', 'kalim', 'rev'], night: ['ney', 'owl', 'lamp'], dream: ['rev'], domes: ['kalim'], market: ['clar'], harbour: ['reed'], snow: ['mbox', 'sleigh', 'tray'], tram: ['vib', 'clar', 'brush'], balloons: ['ney', 'kalim', 'burner'], bigred: ['puff', 'tray'], film: ['rev', 'vib', 'kalim', 'clar', 'ney'] }, made = new Set();
+  const KIT = { golden: [], tower: [], night: ['owl', 'lamp'], dream: [], domes: [], market: [], harbour: [], snow: ['tray'], tram: [], balloons: ['burner'], bigred: ['tray'], endless: [], film: [] }, made = new Set();
   MAKE.king = t => BOSS.boss(BOSS.king, job, sr, t); KIT.harbour.push('king'); MAKE.kartopu = t => BOSS.boss(BOSS.kartopu, job, sr, t); KIT.snow.push('kartopu');   // the bosses bring their own voices
   const need = (k, tag = k) => { if (!started || made.has(k) || !MAKE[k]) return; made.add(k); MAKE[k](tag); if (tag === k) urgent(k); kick(); }, pack = m => { for (const k of KIT[m]) need(k, m); urgent(m); };
   let idling = false; const kick = () => { if (context) return pump(1e9); if (idling) return; idling = true; const idle = () => { pump(7); if (jobs.length) setTimeout(idle, 12); else idling = false; }; setTimeout(idle, 12); };
@@ -106,7 +103,7 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
     sr = ctx.sampleRate;
     // master: glue limiter, then a soft ceiling that can never exceed full scale
     const shaper = ctx.createWaveShaper(), n = 2049, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 1.0, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.18 * Math.tanh((a - 0.7) / 0.18)); } shaper.curve = c; shaper.connect(ctx.destination); ceiling = shaper;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -9; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.16; const trim = gain(0.80, shaper); comp.connect(trim); master = gain(muted ? 0 : 1, comp);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -9; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.16; const trim = gain(0.52, shaper); comp.connect(trim); master = gain(muted ? 0 : 1, comp);
     verb = ctx.createConvolver(); verb.normalize = false;
     const vOut = gain(0.55, master), vHp = filt('highpass', 180, 0.7, vOut); verb.connect(vHp);
     // two groups, each with its own slider: effects (and the air) and music. The reverb they feed follows them
@@ -118,7 +115,7 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
     wind = { lo: mk(0.8, -0.35, 260, 0.6), mid: mk(1.0, 0.35, 620, 0.9), whistle: mk(1.13, 0.1, 1500, 5), ear: mk(0.6, 0, 180, 0.5), hum: gain(0, amb), hiss: gain(0, amb) };
     const hl = filt('lowpass', 340, 0.5, wind.hum), hh = filt('highpass', 95, 0.7, hl), h2 = filt('bandpass', 720, 0.45, wind.hiss); pinks.push([0.5, h2]);
     air = () => pinks.forEach(([r, to]) => loop('pink', r, to)); hum = () => loop('brown', 1, hh);
-    music = createMusic(ctx, mus, musWet, bank, seed);
+    music = createTracks(ctx, mus, musWet);
   }
 
   const alive = [];                                               // [source, gain, kind, rank, when it ends]
@@ -142,8 +139,8 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
   const bell = (d, o = {}) => shot(o.key || 'chime', { ...o, rate: 0.5 * music.ratio(d) * (o.rate || 1) }), penta = i => (music.ratio(1) > 1.1 && music.ratio(2) > 1.24 ? [0, 1, 2, 4, 5] : [0, 2, 3, 4, 6])[i % 5] + 7 * Math.floor(i / 5), nOf = (o, a, b, d = a) => Math.min(b, Math.max(a, Math.round(num(o.n, d))));
 
   const api = {
-    get buses() { return { sfx, amb, mus, master, sfxOut, musOut, links: music?.links }; },        // for tools/dev/mix.mjs
-    get context() { return ctx; }, get ready() { return started && jobs.length === 0; },
+    get buses() { return { sfx, amb, mus, master, sfxOut, musOut }; },        // for tools/dev/mix.mjs
+    get music() { return music; }, get context() { return ctx; }, get ready() { return started && jobs.length === 0; },
     start() {
       if (started) { if (ctx.state !== 'running' && ctx.resume) ctx.resume(); return; }
       try { ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
@@ -156,8 +153,7 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
     // 0..1.25 from the sliders (1 is the mix as made); squared, so that the middle of the slider sounds like the middle
     setMusic(v) { volM = Math.min(1.25, Math.max(0, num(v))) ** 2; if (musOut) for (const n of [musOut, musWet]) n.gain.setTargetAtTime(volM, ctx.currentTime, 0.05); },
     setEffects(v) { volE = Math.min(1.25, Math.max(0, num(v))) ** 2; if (sfxOut) for (const n of [sfxOut, sfxWet]) n.gain.setTargetAtTime(volE, ctx.currentTime, 0.05); },
-    setChase(v) { chase = unit(v); music?.setChase(chase); },                                     // 0..1; back at 0 the music finds its own ending
-    setChain(f) { if (!f) return; link.mult = f.mult | 0; link.left = f.left ?? (f.max ? f.t / f.max : 1); link.total = f.total || 0; music?.setChain(link); },     // the chain of moves: the band grows with it (play.flow, or { mult, left, total })
+    setChase(v) { chase = unit(v); music?.setChase(chase); },                                     // 0..1; the chase has a piece of its own
     setMood(m) { if (m !== st.mood && Object.hasOwn(AIR, m)) { st.mood = m; if (started) { music.setMood(m); pack(m); } } },
     update(dt, s = {}) {
       s ||= {}; const mood = st.mood; st.grind = st.slide = st.vac = st.vacPan = st.boost = st.lift = st.sled = 0; st.over = false; st.sledSurf = 'snow'; Object.assign(st, s); st.mood = mood; st.speed01 = Math.max(0, num(st.speed01)); st.height = num(st.height); st.trip = unit(st.trip); st.boost = unit(st.boost); st.lift = unit(st.lift); st.sled = unit(st.sled); if (s.mood) api.setMood(s.mood); if (!started) return; dt = num(dt); T += dt; const now = ctx.currentTime, night = st.mood === 'night' ? 1 : 0, A = AIR[st.mood], boost = st.boost, tr = st.trip || 0, sp = Math.min(1.4, st.speed01 || 0), h = Math.min(1, Math.max(0, (st.height || 0) / 22));
@@ -197,7 +193,7 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
         case 'fall': shot('fallw', { vol: 0.42 * vol }); shot('yowl', { vol: 0.30 * vol, rate: j, lp: 3600, wet: 0.5 }); break;
         case 'trip_in': shot('swell', { vol: 0.34 * vol, wet: 0.3 }); [0, 3, 4, 7, 9].forEach((k, i) => shot('fish.' + i, { vol: 0.09, rate: 0.5, when: 0.3 + i * 0.32, pan: Math.sin(i * 2) * 0.7, wet: 0.6 })); { const v = shot('ferry', { vol: 0, rate: 0.62, lp: 260 }); if (v) { v.g.gain.setTargetAtTime(0.22 * vol, now + 0.8, 0.6); v.g.gain.setTargetAtTime(0, now + 2.6, 0.7); } } break;
         case 'trip_out': { shot('fallw', { vol: 0.24 * vol, rate: 0.6, wet: 0.4 }); const v = shot('bell', { vol: 0.16 * vol, rate: 1, wet: 0.6 }); if (v) { v.s.playbackRate.setTargetAtTime(0.42, now + 0.15, 0.9); } break; }
-        case 'win': { const e = 0.17; if (!bank.strings.oud.length) break; [[0, 220], [1, 275.6], [2, 330], [3, 440], [4, 551], [5, 660], [6, 880]].forEach(([i, f]) => { let b = bank.strings.oud[0]; for (const s of bank.strings.oud) if (Math.abs(Math.log(f / s[1])) < Math.abs(Math.log(f / b[1]))) b = s; shot(b[0], { vol: 0.42 * vol, rate: f / b[1], when: i * e, pan: -0.4 + i * 0.13, wet: 0.35 }); }); for (const i of [0, 2, 4, 6, 7, 8]) shot(i % 4 ? 'tek' : 'dum', { vol: 0.42 * vol, when: i * e, wet: 0.15 }); shot('dum', { vol: 0.6 * vol, when: 9 * e }); shot('bell', { vol: 0.30 * vol, when: 9 * e, wet: 0.4 }); shot(pick('meow'), { vol: 0.34 * vol, when: 11 * e, wet: 0.2 }); break; }
+        case 'win': { const e = 0.17; if (!bank.strings.oud.length) break; [0, 2, 4, 7, 9, 11, 14].forEach((d, i) => { const f = 220 * music.ratio(d); let b = bank.strings.oud[0]; for (const s of bank.strings.oud) if (Math.abs(Math.log(f / s[1])) < Math.abs(Math.log(f / b[1]))) b = s; shot(b[0], { vol: 0.42 * vol, rate: f / b[1], when: i * e, pan: -0.4 + i * 0.13, wet: 0.35 }); }); for (const i of [0, 2, 4, 6, 7, 8]) shot(i % 4 ? 'tek' : 'dum', { vol: 0.42 * vol, when: i * e, wet: 0.15 }); shot('dum', { vol: 0.6 * vol, when: 9 * e }); shot('bell', { vol: 0.30 * vol, when: 9 * e, wet: 0.4 }); shot(pick('meow'), { vol: 0.34 * vol, when: 11 * e, wet: 0.2 }); break; }
         // --- v3 ---
         case 'slide': slideSurf = surf; shot(pick(surfOf('slide', surf)), { vol: 0.30 * vol, rate: j, pan, wet }); break;
         case 'pounce': shot(pick('pounce'), { vol: 0.50 * vol, rate: j, pan, wet }); break;
@@ -207,7 +203,7 @@ export function createAudio({ context, seed = context ? 0 : 1 + Math.floor(Math.
         case 'twist': shot(pick('twist'), { vol: 0.24 * vol, rate: j, pan: pan - 0.25, to: pan + 0.25, wet: wet + 0.05 }); break;
         case 'perfect': shot('perfect', { vol: 0.17 * vol, pan, wet: 0.25 + 0.3 * tr }); break;
         case 'combo': shot('combo', { vol: 0.27 * vol, rate: tuned('combo', rate), pan, wet: 0.22 + 0.3 * tr }); break;
-        case 'combo_end': string(0, { vol: 0.24 * vol, pan: pan - 0.15, wet: 0.25 }); string(4, { vol: 0.17 * vol, when: 0.02, pan: pan + 0.15, wet: 0.25 }); string(-7, { vol: 0.30 * vol, pan, wet: 0.2 }); shot('dum', { vol: 0.20 * vol, wet: 0.1 }); break;       // the band plays the flourish (music.js, links)
+        case 'combo_end': string(0, { vol: 0.24 * vol, pan: pan - 0.15, wet: 0.25 }); string(4, { vol: 0.17 * vol, when: 0.02, pan: pan + 0.15, wet: 0.25 }); string(-7, { vol: 0.30 * vol, pan, wet: 0.2 }); shot('dum', { vol: 0.20 * vol, wet: 0.1 }); break;
         case 'near_miss': { const s = pan || (Math.random() < 0.5 ? -1 : 1); shot('near_miss', { vol: 0.38 * vol, rate: j, pan: 0.7 * Math.sign(s), to: -0.6 * Math.sign(s), glide: 0.24, wet }); break; }
         case 'dot': shot(pick('dot'), { vol: 0.18 * vol, rate: j, pan, wet: 0.12 }); break;
         case 'dot_catch': shot('dot_catch', { vol: 0.40 * vol, rate: rnd(0.985, 1.015), pan, wet: 0.28 }); break;

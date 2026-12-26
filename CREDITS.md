@@ -18,9 +18,30 @@ The course is an imagined stretch of Istanbul. The tower and mosques are origina
 
 The cat model (`assets/cat-data.js`, `assets/cat.json`) was sculpted in code for this game by `tools/sculpt_cat.py`. The eight breeds are shaped from it in `js/breeds.js`. Fur, coat patterns, skeleton and movement are also generated in code.
 
-## Sound
+## Music
 
-Every sound and all music is synthesised in the browser by `js/audio.js` and `js/fx/`. No recordings are used.
+The music (`assets/music/`) is recorded music released under CC0 1.0 (public domain) on [FreePD.com](https://web.archive.org/web/20251202191130/https://freepd.com/legal.php), taken from [an archive of that site](https://huggingface.co/datasets/Youmiel/FreePD-Data). Each piece was cut into a seamless loop and levelled by `tools/music/cut.py`. Thank you to the people who made it:
+
+| Where | Piece | By |
+| --- | --- | --- |
+| Painted Roofs | Hold on a Sec | Bryan Teoh |
+| Grand Bazaar, and the film | A Good Bass for Gambling | Komiku |
+| Morning Catch | Sunday Dub | Kevin MacLeod |
+| Galata at Dusk | 3 am West End | statusq |
+| Snow Day | Kalimba Relaxation Music | Kevin MacLeod |
+| Seagull Domes | Bass Meant Jazz | Kevin MacLeod |
+| Night Bazaar | Study and Relax | Kevin MacLeod |
+| Balloon Dawn | City Sunshine | Kevin MacLeod |
+| The Last Tram | Martini Sunset | anonymous |
+| The Ninth Life | Soundtrack From the Starcourt Mall | Bryan Teoh |
+| Big Red | Funkeriffic | Kevin MacLeod |
+| Endless Roofs | Downtown Boogie | Bryan Teoh |
+| Catnip trips, and the film | Infinite Wonder | Kevin MacLeod |
+| Chases | Patron Saint of Heists | Bryan Teoh |
+
+## Sound effects
+
+Every sound effect is synthesised in the browser by `js/audio.js` and `js/fx/`.
 
 ## Relics, bosses and trips
 
