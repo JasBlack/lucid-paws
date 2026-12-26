@@ -15,7 +15,7 @@ sound() { mkdir -p $D/sound; python3 -I tools/video/music.py "${SONGS:-tmp/music
 cut() { local bad=0; : > $D/list.txt; while read -r s n; do for i in $(seq -f %05g 1 "$n"); do f=$D/$s/$i.jpg; [ -f $f ] || { echo "missing $f"; bad=1; break; }; printf "file '%s'\nduration 0.033333333\n" "$s/$i.jpg" >> $D/list.txt; done; done < <(ids); [ $bad = 0 ]
   # sound first: the effects on top of the band (the band ducks a little under them), then loudness for the web: -14 LUFS, true peak under -1
   local L=$(ids | awk '{n += $2} END {printf "%.4f", n / 30}')
-  local mix="[0:a]volume=${MUSIC_DB:--2}dB,asplit=1[m];[1:a]volume=${FX_DB:-0}dB,asplit=2[e][k];[m][k]sidechaincompress=threshold=0.05:ratio=2.2:attack=8:release=160:makeup=1[d];[d][e]amix=2:normalize=0,atrim=0:$L,afade=t=out:st=$(echo "$L - .9" | bc):d=0.9,highpass=f=28"
+  local mix="[0:a]volume=${MUSIC_DB:--4}dB,asplit=1[m];[1:a]volume=${FX_DB:-1}dB,asplit=2[e][k];[m][k]sidechaincompress=threshold=0.05:ratio=2.2:attack=8:release=160:makeup=1[d];[d][e]amix=2:normalize=0,atrim=0:$L,afade=t=out:st=$(echo "$L - .9" | bc):d=0.9,highpass=f=28"
   ffmpeg -v error -y -i $D/sound/music.wav -i $D/sound/effects.wav -filter_complex "$mix[o]" -map "[o]" -ar 48000 $D/sound/mix.wav
   local I=$(ffmpeg -hide_banner -nostats -i $D/sound/mix.wav -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/{/,/}/p'); v() { echo "$I" | sed -n "s/.*\"$1\" : \"\(.*\)\".*/\1/p"; }
   local g=$(echo "-14 - ($(v input_i))" | bc)
