@@ -25,18 +25,18 @@ The music (`assets/music/`) is recorded music released under CC0 1.0 (public dom
 | Where | Piece | By |
 | --- | --- | --- |
 | Painted Roofs | Hold on a Sec | Bryan Teoh |
-| Grand Bazaar, and the film | A Good Bass for Gambling | Komiku |
+| Grand Bazaar | A Good Bass for Gambling | Komiku |
 | Morning Catch | Sunday Dub | Kevin MacLeod |
 | Galata at Dusk | 3 am West End | statusq |
 | Snow Day | Kalimba Relaxation Music | Kevin MacLeod |
 | Seagull Domes | Bass Meant Jazz | Kevin MacLeod |
 | Night Bazaar | Study and Relax | Kevin MacLeod |
-| Balloon Dawn | City Sunshine | Kevin MacLeod |
+| Balloon Dawn, and the film | City Sunshine | Kevin MacLeod |
 | The Last Tram | Martini Sunset | anonymous |
 | The Ninth Life | Soundtrack From the Starcourt Mall | Bryan Teoh |
 | Big Red | Funkeriffic | Kevin MacLeod |
 | Endless Roofs | Downtown Boogie | Bryan Teoh |
-| Catnip trips, and the film | Infinite Wonder | Kevin MacLeod |
+| Catnip trips | Infinite Wonder | Kevin MacLeod |
 | Chases | Patron Saint of Heists | Bryan Teoh |
 
 ## Sound effects
