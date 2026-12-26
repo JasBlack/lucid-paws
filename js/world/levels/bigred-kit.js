@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { L, SURF, Pen, Collider, v3, catenary } from '../util.js';
 import { glow } from './night-light.js';
 const PI = Math.PI, V = THREE.Vector3, ME = SURF.METAL;
-export const C = { white: 0xf2f7ff, top: 0xecf5ff, mint: 0xc4f7e6, ink: 0x0c1240, inkHi: 0x26307a, petrol: 0x0f4c60, petrolHi: 0x1c7086, pale: 0xb9cbe2, steel: 0x7c91ad, steelDk: 0x31415f, cobalt: 0x1636d2, turq: 0x1fd6d2, lemon: 0xeaff3b, lilac: 0xb8a6ff, plum: 0x4c1a5c, plumHi: 0x7a3a94, dust: 0x7d8aa6, tulip: 0xf01040 };
-export const LEMON = [0.82, 1, 0.92], MINT = [0.66, 1, 0.88], MOONL = [0.42, 0.62, 1], ALARM = [1, 0.035, 0.12];
+export const C = { white: 0xfff8ee, top: 0xfff4e6, mint: 0xffc9bd, ink: 0x17100f, inkHi: 0x44302d, petrol: 0x6e0f0c, petrolHi: 0x9c1c14, pale: 0xe2cdc2, steel: 0x9a8f8c, steelDk: 0x453b3a, cobalt: 0xd8140c, turq: 0xfff0a8, lemon: 0xeaff3b, lilac: 0xffa79a, plum: 0x4a0d0c, plumHi: 0x8a1c16, dust: 0x9a8b88, tulip: 0xff1408 };
+export const LEMON = [0.82, 1, 0.92], MINT = [0.66, 1, 0.88], MOONL = [0.88, 0.80, 0.80], ALARM = [1, 0.06, 0.02];
 const mid = (a, b) => (a + b) / 2;
 // anything a cat lands on: white tread plate, drawn in the soft batch (its own material, see bigred-look.js)
 const tread = (P, x, y, z, w, d, o = {}) => P.soft().box(L.PLAIN, x, y - 0.045, z, w, 0.045, d, o.tint ?? C.top, { bevel: 0.011, vary: 0.03, ou: 0, ov: 0, ...o });
@@ -35,7 +35,7 @@ function legs(P, x, z0, z1, y, w) { // riveted trestles down into the dust
     P.box(L.PAINT, x, y - 0.55, z, w - 0.3, 0.16, 0.06, C.steelDk, { bevel: 0.006 }); if (y > 5) P.tube(L.PAINT, [v3(x - hx, y - 3.2, z), v3(x + hx, y - 0.6, z)], 0.022, C.steelDk, { seg: 4, caps: false }); pz = z; }
 }
 // ---------- the landing ----------
-const DECK = [[C.top, 0x7fe6e6], [C.top, 0xa6b4ff], [C.top, 0xff9dc0], [C.top, 0x6fb0ff]];
+const DECK = [[C.top, 0xff6a5a], [C.top, 0xbfb2ae], [C.top, 0xff9a86], [C.top, 0xe8ddd4]];
 export function deck(P, x, z0, z1, y, w, o = {}) {
   const len = z0 - z1, zc = mid(z0, z1), n = Math.max(1, Math.round(len / 1.55)), s = len / n, D = P.det();
   P.colBox(x, y - 0.4, zc, w, 0.4, len, ME); for (let i = 0; i < n; i++) tread(P, x, y, z0 - (i + 0.5) * s, w, s - 0.012, { tint: DECK[Math.abs(Math.round(z0 + y * 3)) % 4][(n - i) % 2] });
@@ -130,7 +130,7 @@ export function fan(P, x, y, z, r) { // extractor blowing the wrong way
   P.out.fans.push({ pos: P.at(x, y - 0.12, z), r: r - 0.1 }); lamp(P, x, y + 0.5, z, MINT, 5, 5); lamp(P, x, y + 4.5, z, MINT, 9, 5);
 }
 export function tubePost(P, x, y, z) { // the pneumatic post: parcels in, parcels gone
-  const X = x + 1.15; P.lathe(L.PAINT, X, y, z - 0.25, [[0.40, 0], [0.42, 0.06], [0.32, 0.2], [0.30, 1.0], [0.34, 1.02], [0.34, 1.12], [0.29, 1.14]], C.cobalt, { seg: 20 }); P.colBox(X, y, z - 0.25, 0.6, 1.2, 0.6, ME); P.lathe(L.PLAIN, X, y + 1.14, z - 0.25, [[0.26, 0], [0.26, 5.2]], 0x7fd6e8, { seg: 18 }); for (let i = 0; i < 6; i++) P.lathe(L.PAINT, X, y + 1.5 + i * 0.95, z - 0.25, [[0.26, -0.04], [0.30, -0.03], [0.30, 0.03], [0.26, 0.04]], C.white, { seg: 18 }); ribbed(P, [v3(X, y + 6.3, z - 0.25), v3(X, y + 7.4, z - 0.6), v3(X + 0.4, y + 8.2, z - 3), v3(X + 0.8, y + 8.3, z - 7), v3(X + 1.2, y + 7.4, z - 10.5)], 0.27, 0x7fd6e8, { pitch: 0.22, seg: 14 });
+  const X = x + 1.15; P.lathe(L.PAINT, X, y, z - 0.25, [[0.40, 0], [0.42, 0.06], [0.32, 0.2], [0.30, 1.0], [0.34, 1.02], [0.34, 1.12], [0.29, 1.14]], C.cobalt, { seg: 20 }); P.colBox(X, y, z - 0.25, 0.6, 1.2, 0.6, ME); P.lathe(L.PLAIN, X, y + 1.14, z - 0.25, [[0.26, 0], [0.26, 5.2]], 0xffb4a6, { seg: 18 }); for (let i = 0; i < 6; i++) P.lathe(L.PAINT, X, y + 1.5 + i * 0.95, z - 0.25, [[0.26, -0.04], [0.30, -0.03], [0.30, 0.03], [0.26, 0.04]], C.white, { seg: 18 }); ribbed(P, [v3(X, y + 6.3, z - 0.25), v3(X, y + 7.4, z - 0.6), v3(X + 0.4, y + 8.2, z - 3), v3(X + 0.8, y + 8.3, z - 7), v3(X + 1.2, y + 7.4, z - 10.5)], 0.27, 0x7fd6e8, { pitch: 0.22, seg: 14 });
   for (const [dx, dz, h, w, c] of [[-1.15, 0.3, 0, 0.5, C.mint], [-1.2, -0.35, 0, 0.42, C.lilac], [-1.15, 0.0, 0.42, 0.44, C.white]]) { parcel(P, x + dx, y + h, z + dz, w, 0.42, 0.44, P.r.sgn(0.2), c); } P.colBox(x - 1.17, y, z, 0.5, 0.84, 0.95, SURF.WOOD); pendant(P, x, y, z, false, { c: MINT });
 }
 export function bag(P, x, y, z, r) { // full dust bag on a cradle; the skin itself is drawn in bigred-look.js so it can squash
@@ -145,7 +145,7 @@ export function socket(P, x, y, z, i) { // Big Red's mains supply: a post, a rin
 // ---------- the building ----------
 export const HW = 8.5, BAY = 6;
 export function hall(P, z0, z1, o = {}) {
-  const T = o.tall ? 21 : 15, dado = o.tall ? 8.2 : 5.2, sill = o.tall ? 9.4 : 6.2, spr = o.tall ? 15.6 : 10.6, plum = P.zone === 1, lowC = plum ? C.plum : C.petrol, upC = plum ? 0x9a7cc0 : 0xe4eeff, S = P.soft(), n = Math.round((z0 - z1) / BAY), s = (z0 - z1) / n, wr = 1.75, G = P.out.glass ||= []; P.roofY = P.over.roofY = T;
+  const T = o.tall ? 21 : 15, dado = o.tall ? 8.2 : 5.2, sill = o.tall ? 9.4 : 6.2, spr = o.tall ? 15.6 : 10.6, plum = P.zone === 1, lowC = plum ? C.plum : C.petrol, upC = plum ? 0xc8362a : 0xffd8b8, S = P.soft(), n = Math.round((z0 - z1) / BAY), s = (z0 - z1) / n, wr = 1.75, G = P.out.glass ||= []; P.roofY = P.over.roofY = T;
   const open = (list, z) => (list || []).some(([a, b]) => z > a && z < b);
   P.out.dust.push({ m: P.m.clone(), z0, z1, w: HW });
   const wall = (W, w, win, blank) => { const h = w / 2, face = (x0, x1, a, b, c) => S_(W).quad(L.BRICK, v3(x0, a, 0), v3(x1, a, 0), v3(x1, b, 0), v3(x0, b, 0), c, { ou: 0, ov: 0, dirt: 0 }), band = (y, hh, c, d = 0.05) => W.box(L.PAINT, 0, y, d / 2, w, hh, d, c, { bevel: 0.008 });

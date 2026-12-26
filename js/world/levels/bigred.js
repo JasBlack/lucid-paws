@@ -9,7 +9,7 @@ const level = {
   blurb: 'Nine hundred vacuum cleaners are asleep, and the big one is a very light sleeper.', medals: { time: 104, flow: 16000 },
   build(quality) { const c = buildBigred(quality); level.route = c.hops.map(h => [h, c]); level.play.find(p => p.type === 'plugs').pts = c.plugs; return c; },
   water: false, ferries: false, statue: null,
-  sun: { dir: MOON, color: [0.56, 0.74, 1.0], intensity: 1.7 }, sky: { night: { moon: MOON, moonR: 0.046, moonL: 2.3, ground: [0.020, 0.030, 0.050] } }, fog: [0.02, 0.05, 0.09, 0.002], env: 0.7,
+  sun: { dir: MOON, color: [1.0, 0.86, 0.80], intensity: 1.7 }, sky: { night: { moon: MOON, moonR: 0.046, moonL: 2.3, ground: [0.050, 0.020, 0.016] } }, fog: [0.090, 0.020, 0.014, 0.002], env: 0.7,
   night: { moon: MOON, wet: 0, windows: 0, spill: [0, 0, 0], haze: [420, 1.0] },
   bake: { hgt: [-14, -64, 248, 128], base: FLOOR - 1, near: [105, 16, 0, 136], far: [105, 16, 0, 136] },
   // the dust is a long way down in the high halls: call it a fall five metres below the nearest piece of the way
