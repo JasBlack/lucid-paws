@@ -58,7 +58,7 @@ Off by default. [server/README.md](server/README.md) explains how to switch it o
 | `js/` | The game: cat, movement, levels, bosses, sound |
 | `js/world/levels/` | One set of files per level |
 | `js/fx/` | Trips, music and sound effects, all made in code |
-| `assets/` | Cat model, trip statue, level pictures |
+| `assets/` | Cat model, trip statue, level pictures, and 31 objects modelled with Hyper3D Rodin (relics, landmarks, neighbours) |
 | `server/` | Optional world leaderboard |
 | `tools/` | The robots and checks used to test the game |
 
