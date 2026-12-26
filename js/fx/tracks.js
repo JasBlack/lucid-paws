@@ -19,6 +19,7 @@ export const TRACKS = {
   trip:     { len: 99.767, key: 0 },
   chase:    { len: 56.4715, key: -6 },
 };
+const OWN = ['bigred', 'endless'];                                             // one long chase as it is: these keep their own piece
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], url = n => new URL(`../../assets/music/${n}.mp3`, import.meta.url);
 
 export function createTracks(ctx, out, wet) {
@@ -38,7 +39,7 @@ export function createTracks(ctx, out, wet) {
     const T = now(); if (!t.d) { if (!on) return; const s = ctx.createBufferSource(), g = gain(0, bus), { len } = TRACKS[t.name]; s.buffer = t.buf; s.loop = true; s.loopStart = PAD; s.loopEnd = Math.min(PAD + len, t.buf.duration); s.connect(g); s.start(T + 0.02, PAD + t.at % len); t.d = { s, g, t0: T + 0.02 - t.at, end: 0 }; }
     t.d.end = on ? 0 : T + sec * 4; t.d.g.gain.cancelScheduledValues(T); t.d.g.gain.setTargetAtTime(on ? 1 : 0, T, sec);
   }
-  const want = trip => held || (trip > (mood === 'dream' ? 0.5 : 0.25) ? 'trip' : hot && mood !== 'bigred' ? 'chase' : mood);
+  const want = trip => held || (trip > (mood === 'dream' ? 0.5 : 0.25) ? 'trip' : hot && !OWN.includes(mood) ? 'chase' : mood);
   return {
     start() { started = true; },
     setMood(m) { if (TRACKS[m]) mood = m; },
