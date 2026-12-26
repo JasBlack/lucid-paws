@@ -29,14 +29,16 @@ function bridgeLights() { // coloured lamps up and down the cables, a warm strin
   return S;
 }
 
+// ink blue overhead, the glow of ten thousand lanterns along the horizon
+const amber = s => s.replace('vec3(.010,.008,.050),vec3(.020,.017,.100)', 'vec3(.004,.010,.034),vec3(.008,.022,.062)').replace('vec3(.062,.026,.130)', 'vec3(.030,.030,.050)').replace('vec3(.045,.018,.062)', 'vec3(.010,.020,.040)').replace('mix(vec3(.160,.028,.095),vec3(.085,.028,.085),hm)', 'mix(vec3(.360,.135,.016),vec3(.250,.095,.014),hm)').replace('vec3(.52,.50,.80)*rim', 'vec3(.40,.52,.80)*rim').replace('exp(-y*10.)*(.55', 'exp(-y*13.)*(.55').replace('vec3(.042,.026,.080)', 'vec3(.010,.018,.040)').replace('vec3(.050,.010,.034)', 'vec3(.080,.030,.006)');
 const level = {
   id: 'night', name: 'Night Bazaar', build(q) { const c = buildNight(q); level.play.find(p => p.type === 'lamps').pts = c.wake;
     c.gadgets = [{ type: 'strip', a: v3(36.6, 26.4, -53), b: v3(36.4, 26.4, -50), w: .7 }, { type: 'cuke', pos: v3(44.6, 22, -25.4), to: v3(45.9, 22, -29.2), h: .9 }, { type: 'strip', a: v3(52.9, 19.2, -122.6), b: v3(53.1, 19.2, -125.4), w: .7 }, { type: 'pigeon', pos: v3(54.35, 18.9, -194.4) }];
     c.gold = [v3(36.15, 27.6, -46.2), v3(55.45, 21.6, -86.4), v3(54.2, 20.3, -195.2)]; const i = c.hops.findIndex(h => h.name === 'swing over Tinker Lane'); c.hops.splice(i, 0, { name: 'midnight snack', kind: 'cuke', a: v3(44, 22, -23.8), b: v3(45.9, 22, -29.2) }); return c; },
   city(course, quality) { const c = buildCity(course, quality, { seed: 77, sun: LIGHT, mosque: MQ, bridge: BR }); c.chunks.push(mosqueLights(course), bridgeLights()); for (const o of course.off) { const m = o.P.m.clone().multiply(new THREE.Matrix4().makeTranslation((o.x0 + o.x1) / 2, 0, (o.z0 + o.z1) / 2)); course.roofs.push({ i: m.invert(), w: o.x1 - o.x0, d: o.z0 - o.z1 }); } return c; },
-  paint: { CLAY: [.62, .42, .74, .6], ROOF: [.62, .46, .80, .6], PAVE: [.62, .76, 1.12, .85], BRICK: [.86, .50, .92, .55], WOOD: [.78, .84, 1.12, .55], STONE: [.86, .92, 1.12, .85], CONCRETE: [.82, .9, 1.12, .7], PLASTER: [.96, 1, 1.06, .8], BRICKED: [.96, 1, 1.06, .7], FACADE: [.96, 1, 1.05, .5], FACADE2: [.96, 1, 1.05, .5], FACADE3: [.96, 1, 1.05, .5] },
+  paint: { CLAY: [.80, .46, .34, .6], ROOF: [.84, .50, .36, .6], PAVE: [.70, .80, .92, .85], BRICK: [1.02, .60, .42, .55], WOOD: [1.02, .80, .56, .55], STONE: [1.02, .94, .82, .85], CONCRETE: [.96, .92, .88, .7], PLASTER: [.96, 1, 1.06, .8], BRICKED: [.96, 1, 1.06, .7], FACADE: [.96, 1, 1.05, .5], FACADE2: [.96, 1, 1.05, .5], FACADE3: [.96, 1, 1.05, .5] },
   water: true, landAt: shoreDist, ferries: true, statue: null, blurb: 'Lanterns, wet stone and a thief called Pasha', medals: { time: 125, flow: 30000 }, wind: [[0, 4], [1, 7], [2, 8]],
-  sun: { dir: LIGHT, color: [0.70, 0.76, 1.0], intensity: 1.8 }, sky: { night: { moon: MOON, moonR: 0.046, moonL: 2.3, ground: [0.050, 0.040, 0.032] } }, fog: [0.066, 0.038, 0.120, 0.0011], env: 1,
+  sun: { dir: LIGHT, color: [0.70, 0.76, 1.0], intensity: 1.8 }, sky: { night: { moon: MOON, moonR: 0.075, moonL: 2.6, stars: 3, ground: [0.070, 0.036, 0.012], sky: amber } }, fog: [0.085, 0.045, 0.020, 0.0011], env: 1,
   night: { moon: MOON, wet: 1, windows: 1, spill: [0.9, 0.42, 0.14], haze: [700, 1.0] },
   bake: { hgt: [-62, -250, 208, 336], base: 11, near: [46, 17, -84, 172], far: [40, 10, -90, 330] },
   killY(p) { let y = ground(p.x, p.z) + 2; for (const k of level.kill) { tmp.copy(p).applyMatrix4(k.i); if (tmp.x > k.x0 && tmp.x < k.x1 && tmp.z < k.z0 && tmp.z > k.z1) y = Math.max(y, k.y); } return y; }, kill: [],
@@ -53,6 +55,7 @@ export default level;
 function extra({ world, root, M, trip, course, quality }) {
   const lo = quality === 'low', U = M.U; level.kill = course.kill;
   // ---------- pools of light. The seven dark lanterns have their slots already, and light up when wake() is called ----------
+  for (const l of course.lamps) { const y = l.c[0] * .4 + l.c[1] * .5 + l.c[2] * .25, k = .8; l.c = [y * 1.75, y * .82, y * .24].map((v, i) => v * k + l.c[i] * (1 - k)); }   // lantern light
   const lamps = [...course.wake.map((p, i) => ({ pos: p.clone().add(new V(0, 0.45, 0)), c: [2.6, 1.35, 0.50], r: 6.5, on: 0, wake: i, flick: 0.4 })), ...course.lamps]; const tex = lampTextures(U, lamps, -146, -272); if (lamps.length > 255) console.warn('night: too many lamps', lamps.length);
   const near = lamps.map((l, i) => ({ l, i, d: 0 }));
 
@@ -81,8 +84,8 @@ function extra({ world, root, M, trip, course, quality }) {
   const lampAt = (p, out = [0, 0, 0]) => { out[0] = out[1] = out[2] = 0; for (const l of lamps) { if (l.on === 0) continue; const d2 = l.pos.distanceToSquared(p), R = l.r * l.r; if (d2 >= R) continue; const k = (1 - d2 / R) ** 2 / (d2 + 0.35) * (l.on ?? 1); for (let i = 0; i < 3; i++) out[i] += l.c[i] * k; } return out; };
 
   // ---------- the grade: deep teal shadows, warm lamps, soft halos ----------
-  const L = trip.look; if (L) { L.exposure.value = 1.45; L.bloom.value = 0.30; L.bloomThreshold.value = 1.0; L.shafts.value = 0.10; L.haze.value = 0.03; L.saturation.value = 1.32; L.contrast.value = 1.16; L.vignette.value = 0.30; L.sunColor.value.setRGB(0.70, 0.70, 1.0); L.shadowTint.value.setRGB(1.0, 0.95, 1.16); L.highlightTint.value.setRGB(1.02, 1.0, 1.0); }
-  world.skyAmbient = [0.150, 0.150, 0.250]; world.groundAmbient = [0.095, 0.070, 0.120]; const S0 = [0.150, 0.150, 0.250], G0 = [0.095, 0.070, 0.120], la = [0, 0, 0], sm = [0, 0, 0]; let scan = 0;
+  const L = trip.look; if (L) { L.exposure.value = 1.45; L.bloom.value = 0.30; L.bloomThreshold.value = 1.0; L.shafts.value = 0.10; L.haze.value = 0.03; L.saturation.value = 1.32; L.contrast.value = 1.16; L.vignette.value = 0.30; L.sunColor.value.setRGB(0.80, 0.86, 1.0); L.shadowTint.value.setRGB(0.82, 1.0, 1.24); L.highlightTint.value.setRGB(1.05, 1.0, 0.90); }
+  world.skyAmbient = [0.120, 0.160, 0.225]; world.groundAmbient = [0.130, 0.085, 0.045]; const S0 = [0.120, 0.160, 0.225], G0 = [0.130, 0.085, 0.045], la = [0, 0, 0], sm = [0, 0, 0]; let scan = 0;
   world.lampAt = lampAt;
   return {
     lampAt, lamps, globes: gm,

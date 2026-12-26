@@ -23,8 +23,8 @@ export function extra(ctx) {
   const { root, trip, course, quality } = ctx, lo = quality === 'low', M = ctx.M;
   // houses keep their relief but take the evening's colours, and their windows burn lemon, mint and violet instead of orange
   const mats = retone(ctx, { key: 'trm', fp: WET, light: WETTAIL, tail: 'if(L==16||L==17||L==21){ diffuseColor.rgb=tn*clamp(Y*1.5*mk,0.,1.2); float e=dot(wEm3,vec3(.5,.4,.1)), h=fract(wBay.y*9.); wEm3=e*(h<.45?vec3(1.,1.,.66):h<.7?vec3(.45,1.,.82):h<.88?vec3(.55,.70,1.):vec3(1.,.40,.80))*1.25; } if(L==7) wRough=mix(wRough,.24,.6);' }); ctx.mats = [mats.hard, mats.soft];
-  panorama(ctx, 'float y=max(d.y,0.); float n=fb(d.xz/(d.y+.25)*1.6), m=fb(d.xz/(d.y+.2)*4.); vec3 c=mix(vec3(.21,.12,.46),vec3(.045,.10,.24),smoothstep(0.,.42,y)); c=mix(c,vec3(.030,.095,.17),smoothstep(.3,1.,y)); c*=.62+.75*n; c+=vec3(.20,.06,.24)*exp(-y*9.)*(.5+m); return c;', [0.045, 0.055, 0.12], 1.0);
-  M.U.uFog.value.set(1 / 210, 1); lampTextures(M.U, course.lamps, -60, -236 - 60); const an = animalLight(ctx, course.lamps, [0.50, 0.55, 0.80], [0.30, 0.32, 0.50]), ra = rain(root, lo ? 500 : 1500);
-  grade(trip, { exposure: 1.32, bloom: 0.30, bloomThreshold: 1.0, shafts: 0, haze: 0.03, saturation: 1.2, contrast: 1.14, vignette: 0.32, sunColor: [0.6, 0.6, 1], shadowTint: [0.94, 0.96, 1.14], highlightTint: [1.0, 1.01, 1.0] });
+  panorama(ctx, 'float y=max(d.y,0.); float n=fb(d.xz/(d.y+.25)*1.6), m=fb(d.xz/(d.y+.2)*4.); vec3 c=mix(vec3(.030,.30,.33),vec3(.012,.120,.155),smoothstep(0.,.42,y)); c=mix(c,vec3(.006,.050,.080),smoothstep(.3,1.,y)); c*=.62+.75*n; c+=vec3(.04,.26,.20)*exp(-y*9.)*(.5+m); return c;', [0.020, 0.075, 0.085], 1.0);
+  M.U.uFog.value.set(1 / 210, 1); lampTextures(M.U, course.lamps, -60, -236 - 60); const an = animalLight(ctx, course.lamps, [0.38, 0.62, 0.70], [0.22, 0.40, 0.44]), ra = rain(root, lo ? 500 : 1500);
+  grade(trip, { exposure: 1.32, bloom: 0.30, bloomThreshold: 1.0, shafts: 0, haze: 0.03, saturation: 1.2, contrast: 1.14, vignette: 0.32, sunColor: [0.5, 0.9, 1], shadowTint: [0.88, 1.03, 1.09], highlightTint: [1.0, 1.01, 1.0] });
   return { ...an, update(dt, time, { cat, camera }) { ra.uT.value = time; if (camera) ra.uC.value.copy(camera.position); an.update(dt, time, cat); } };
 }

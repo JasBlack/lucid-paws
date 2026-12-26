@@ -7,12 +7,12 @@ import { C, THEMES } from './endless-kit.js';
 export const SUN = new THREE.Vector3(-0.52, 0.60, 0.46).normalize();
 export const city = () => ({ chunks: [] });
 const N0 = { dirt: 0, bevel: 0 };
-// cobalt overhead, white at the horizon, fat clouds with pink feet and rings around the sun: the whole sky is a glass bead that keeps an eye on you
+// a lemon sky: pale at the horizon, full yellow overhead, fat clouds with pink feet and rings around the sun: the whole sky is a glass bead that keeps an eye on you
 const SKY = NOISE + /* glsl */`
-void main(){ vec3 d=dirOf(vUv), s=normalize(vec3(d.x,max(d.y,.002),d.z)); float mu=dot(s,sun), y=s.y; vec3 c=mix(vec3(.50,.86,1.20),vec3(.075,.40,1.25),smoothstep(.0,.30,y)); c=mix(c,vec3(.012,.055,.62),smoothstep(.22,.95,y));
-  float an=degrees(acos(clamp(mu,-1.,1.))); vec3 ring=c; ring=mix(ring,vec3(.02,.10,.85),smoothstep(31.,30.2,an)); ring=mix(ring,vec3(1.15,1.22,1.35),smoothstep(23.,22.2,an)); ring=mix(ring,vec3(.10,.62,1.35),smoothstep(15.5,14.8,an)); c=mix(c,ring,.62*smoothstep(.02,.20,y)); c+=vec3(1.3,1.2,1.25)*pow(max(mu,0.),60.);
+void main(){ vec3 d=dirOf(vUv), s=normalize(vec3(d.x,max(d.y,.002),d.z)); float mu=dot(s,sun), y=s.y; vec3 c=mix(vec3(1.30,1.32,.78),vec3(1.22,1.10,.16),smoothstep(.0,.30,y)); c=mix(c,vec3(1.05,.74,.02),smoothstep(.22,.95,y));
+  float an=degrees(acos(clamp(mu,-1.,1.))); vec3 ring=c; ring=mix(ring,vec3(1.15,.04,.16),smoothstep(31.,30.2,an)); ring=mix(ring,vec3(1.15,1.22,1.35),smoothstep(23.,22.2,an)); ring=mix(ring,vec3(.03,.72,.70),smoothstep(15.5,14.8,an)); c=mix(c,ring,.62*smoothstep(.02,.20,y)); c+=vec3(1.3,1.2,1.25)*pow(max(mu,0.),60.);
   float az=atan(s.x,-s.z)/6.2831853; for(int k=1;k>=0;k--){ float K=float(k), n=k==0?9.:7., h=.075+K*.16, u=az*n+K*.4, id=floor(u), a=h3(vec3(mod(id,n),K,3.)), b=h3(vec3(mod(id,n),K,8.)); vec2 p=vec2((fract(u)-.5)*6.2831853/n,y-h-(b-.5)*.05); float w=.17+.10*a, d2=9.; for(int i=0;i<6;i++){ float t=(float(i)+.5)/6.*2.-1., R=w*(.36-.20*t*t)*(.75+.5*h3(vec3(id,float(i),K+4.))); d2=min(d2,length(vec2(p.x-t*w*.8,p.y-R*.35))-R); } float al=smoothstep(.004,-.004,d2)*smoothstep(-.012,-.006,p.y)*step(.22,a); vec3 cc=mix(vec3(1.15,.66,1.12),vec3(1.45,1.45,1.55),smoothstep(-.02,.075,p.y+(n3(vec3(p*40.,K))-.5)*.03)); c=mix(c,cc,al*(.95-.25*K)); }
-  c=mix(c,vec3(.80,.90,1.20),exp(-max(d.y,0.)*26.)*.75); o=vec4(clamp(c,0.,30.),1.); }`;
+  c=mix(c,vec3(1.25,1.28,.92),exp(-max(d.y,0.)*26.)*.75); o=vec4(clamp(c,0.,30.),1.); }`;
 
 function house(kind) { const s = section('h', { v() { }, tri() { }, geo() { }, quad() { } }), P = new Pen(s, new THREE.Matrix4(), 3 + kind), W = 0xffffff, dk = 0xb9b9c8;
   // one metre cube language: stretched per instance, so windows are bands and not boxes
