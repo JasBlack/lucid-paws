@@ -10,6 +10,8 @@ import { nightShader } from './levels/night-light.js';
 // Water: a wave seen from its back cannot be seen at all, the one in front hides it. Without this such a slope mirrors what lies under the horizon, in flat patches with a hard edge.
 // Slopes that lean away from the eye are eased towards the steepest one that still mirrors the sky (half the angle of the look), without a break.
 const CALM = /* glsl */`{ vec3 V=cameraPosition-vWp, n=inverseTransformDirection(normal,viewMatrix); float l=max(length(V.xz),1e-4), lim=.46*max(V.y,0.)/l+.004; vec2 d=V.xz/l, g=n.xz/max(n.y,.05); float p=dot(g,d); if(p<0.) g+=d*(lim*(exp(p/lim)-1.)-p); normal=normalize((viewMatrix*vec4(g.x,1.,g.y,0.)).xyz); }`;
+// the sun on the water: a glint may sparkle, but a whole slope of it must not burn out to a flat white patch
+const EASE = '{ vec3 s=reflectedLight.directSpecular; float l=dot(s,vec3(.33))+1e-4; outgoingLight+=s*(.34*log(1.+l)/l-1.); }';
 const FINE = { CLAY: [1, 1], PLASTER: [0, .85], BRICKED: [0, .85], BRICK: [0, 1], CONCRETE: [0, 1.1], FELT: [0, .6], RUST: [3, 1.2], PAINT: [3, 1], WOOD: [2, 1], STONE: [0, 1.1], LEAD: [3, 1.3], PAVE: [1, 1], KILIM: [2, .5], FABRIC: [2, .4], IZNIK: [1, .22], ROOF: [1, 1], FACADE: [0, .8], FACADE2: [0, .8], STREET: [0, 1], PLAIN: [3, .8], YARN: [2, .5], FACADE3: [0, .5], GLASS: [3, .25], RUBBLE: [0, 1], WAVES: [0, 0] };
 const table = (n, f) => `const float ${n}[${LAYERS}]=float[${LAYERS}](${Object.keys(L).sort((a, b) => L[a] - L[b]).map(k => f(k, L[k]).toFixed(3)).join(',')});`;
 export function createMaterials({ trip, quality, tex, sky, sunDir, level }) {
@@ -104,7 +106,7 @@ export function createMaterials({ trip, quality, tex, sky, sunDir, level }) {
       if (opt.soft) f = f.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n float wTrans(){ return .9; }`);
       f = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
         { float ao=wAO*mix(1.,wCav,.85); vec3 al=diffuseColor.rgb; vec3 mb=max(vec3(ao),((ao*(2.0404*al-.3324)+(-4.7951*al+.6417))*ao+(2.7552*al+.6903))*ao); reflectedLight.indirectDiffuse*=mb; reflectedLight.indirectSpecular*=mix(ao*ao,1.,.35*ao); reflectedLight.directSpecular*=mix(.4,1.,wCav); if(int(vLay+.5)==22) reflectedLight.directSpecular*=mix(1.,.38,smoothstep(3.,16.,length(vViewPosition))); reflectedLight.directDiffuse*=mix(.72,1.,wCav); }`);
-      f = f.replace('#include <opaque_fragment>', `${N_(opt.water ? 'water' : 'emit')}${opt.lightTail || ''}\n${rim && !opt.water ? ' { float nv=saturate(dot(normalize(normal+nonPerturbedNormal),normalize(vViewPosition))); wRim=.085*pow(1.-nv,4.)*wAO*mix(.4,1.,wCav)*smoothstep(70.,12.,length(vViewPosition)); }\n' : ''} outgoingLight=aerial(outgoingLight,vWp);\n#include <opaque_fragment>`);
+      f = f.replace('#include <opaque_fragment>', `${opt.water ? EASE : ''}${N_(opt.water ? 'water' : 'emit')}${opt.lightTail || ''}\n${rim && !opt.water ? ' { float nv=saturate(dot(normalize(normal+nonPerturbedNormal),normalize(vViewPosition))); wRim=.085*pow(1.-nv,4.)*wAO*mix(.4,1.,wCav)*smoothstep(70.,12.,length(vViewPosition)); }\n' : ''} outgoingLight=aerial(outgoingLight,vWp);\n#include <opaque_fragment>`);
       sh.fragmentShader = f;
     };
     m.customProgramCacheKey = () => 'world' + (opt.key || '') + (opt.soft ? 's' : '') + (nt ? 'N' : '') + quality + mic + soft + sss + rim;
