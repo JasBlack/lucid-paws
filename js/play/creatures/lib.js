@@ -108,11 +108,12 @@ export function mesh(geo, mat, o = {}) {
 
 // Unlit effect material. `vertex` sets `vec3 w` (world position, before the trip's warp) and optionally `bias` (metres pulled towards the eye, against z-fighting).
 //  mode 'add' (light) or 'mix' (premultiplied alpha: rgb already times a). Neither touches the picture's alpha marker.
-export function fx({ trip, uniforms = {}, vp = '', vertex, fragment, mode = 'add', side = THREE.DoubleSide, depthTest = true, defines }) {
+//  Everything here fades out right in front of the camera (lens: false for what lives on the lens): flying through a halo must not fill the screen with light for two frames.
+export function fx({ lens = true, trip, uniforms = {}, vp = '', vertex, fragment, mode = 'add', side = THREE.DoubleSide, depthTest = true, defines }) {
   const m = new THREE.ShaderMaterial({ uniforms: { ...trip.uniforms, ...uniforms }, transparent: true, depthWrite: false, depthTest, side, toneMapped: false, ...(defines && { defines }),
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: mode === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, premultipliedAlpha: true,
     vertexShader: trip.glsl.vertexWarp + NOISE + `${vp}\nvoid main(){ vec3 w=vec3(0.); float bias=0.;\n${vertex}\n w=tripWarp(w); vec4 mv=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*mv; if(bias>0.){ vec4 q=projectionMatrix*vec4(mv.xyz*(1.-min(.5,bias/max(.05,length(mv.xyz)))),1.); gl_Position.z=q.z/q.w*gl_Position.w; }\n POINT\n }`.replace('POINT', vp.includes('float crPx') ? 'gl_PointSize=crPx/max(.05,-mv.z);' : ''),
-    fragmentShader: trip.glsl.common + NOISE + `${vp.replace(/attribute[^;]*;/g, '').replace(/float crPx;/, '')}\nvoid main(){ vec4 o=vec4(0.);\n${fragment}\n gl_FragColor=o; }` });
+    fragmentShader: trip.glsl.common + NOISE + `${vp.replace(/attribute[^;]*;/g, '').replace(/float crPx;/, '')}\nvoid main(){ vec4 o=vec4(0.);\n${fragment}\n${lens ? ' o*=smoothstep(.35,1.15,1./gl_FragCoord.w);\n' : ''} gl_FragColor=o; }` });
   m.userData.noTrip = true; return m;
 }
 // pixels per metre at one metre, for point sprites

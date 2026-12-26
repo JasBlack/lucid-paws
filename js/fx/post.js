@@ -32,9 +32,11 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
   const mat = (fragmentShader, u = {}, defines = {}) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: own(fragmentShader), uniforms: { ...uniforms, ...cam, ...u }, defines, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending });
   const T = () => ({ value: null });
 
+    // a single broken pixel (infinite, or no number at all) would be spread over the whole picture by the glow: it is taken out where the picture is read
+  const SOUND = 'float sound1(float v){ uint b=floatBitsToUint(v); if((b&0x7f800000u)==0x7f800000u) return b==0x7f800000u ? 400. : 0.; return clamp(v,0.,400.); } vec3 sound(vec3 c){ return vec3(sound1(c.r),sound1(c.g),sound1(c.b)); }';   // infinite: as bright as can be. No number: dark
   // --- bloom: 13-tap downsample, tent upsample; the first step keeps only light above diffuse white, alpha carries visible sky for the shafts
-  const mFirst = mat(/* glsl */`varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; uniform float uThresh; ${depthLib}
-    vec3 pre(vec3 c){ c=min(max(c,0.),vec3(40.)); float l=max(c.r,max(c.g,c.b)); float k=max(0.,l-uThresh); k=k*k/(k+.9); return c*k/max(l,1e-4)/(1.+.06*l); }
+  const mFirst = mat(/* glsl */`varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; uniform float uThresh; ${depthLib} ${SOUND}
+    vec3 pre(vec3 c){ c=min(sound(c),vec3(40.)); float l=max(c.r,max(c.g,c.b)); float k=max(0.,l-uThresh); k=k*k/(k+.9); return c*k/max(l,1e-4)/(1.+.06*l); }
     void main(){ vec2 t=uTexel; vec3 s=vec3(0.); float w=0.;
       for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec3 c=pre(texture2D(tMap,vUv+(vec2(i,j)*2.-1.)*t).rgb); float q=1./(1.+max(c.r,max(c.g,c.b))); s+=c*q; w+=q; }
       gl_FragColor=vec4(s/w, skyMask(texture2D(tDepth,vUv).r)); }`, { tMap: T(), uThresh: look.bloomThreshold });
@@ -83,7 +85,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       gl_FragColor=vec4((1.-exp(-s*uVAir.x))*ph,z,w>0.?v/w:1.,1.); }`, { tS1: T(), tS2: T(), mS1: { value: new THREE.Matrix4() }, mS2: { value: new THREE.Matrix4() }, uVSun: uniforms.tripSun, uVAir: { value: new THREE.Vector3(.010, 70, 20) }, uVT: uniforms.tripT }) : null;
 
   // --- trails: ribbons of palette light shed by silhouettes, carried outwards by a slow curl field
-  const mTrail = mat(common + depthLib + /* glsl */`varying vec2 vUv; uniform sampler2D tPrev; uniform vec2 uTexel; uniform vec4 uSunScr, uCatScr; uniform float uDt; uniform sampler2D tMap;
+  const mTrail = mat(common + depthLib + SOUND + /* glsl */`varying vec2 vUv; uniform sampler2D tPrev; uniform vec2 uTexel; uniform vec4 uSunScr, uCatScr; uniform float uDt; uniform sampler2D tMap;
     void main(){ float f=uDt*60.*tripMotion; vec2 asp=vec2(uSunScr.z,1.); vec2 c=vec2(.5,.56); vec2 p=(vUv-c)*asp;
       float n=tripNoise(vec3(p*3.2,tripT*.16)), e=.02; vec2 cu=vec2(tripNoise(vec3(p*3.2+vec2(0.,e),tripT*.16))-n, n-tripNoise(vec3(p*3.2+vec2(e,0.),tripT*.16)))/e;
       float a=.0022*f*sin(tripT*.13); p=mat2(cos(a),sin(a),-sin(a),cos(a))*p*(1.-(.0062+.010*tripPeak)*f)+cu*(.00075+.0011*tripScene.x)*f;
@@ -94,7 +96,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       float z=1./d0; float far=smoothstep(12.,26.,z)*smoothstep(80.,40.,z);
       vec3 col=tripRamp(z*.035-tripT*.05+vUv.y*.4+.2);
       float k=ed*.42*far*smoothstep(.3,.9,tripL)*min(1.,f);
-      gl_FragColor=vec4(min(h.rgb+col*k*.20,vec3(.9)),ed); }`, { tPrev: T(), tMap: T() });
+      gl_FragColor=vec4(min(sound(h.rgb+col*k*.20),vec3(.9)),ed); }`, { tPrev: T(), tMap: T() });
 
   // --- the cat's aura: its true silhouette in a small window that follows it, then the distance from that shape in metres.
   // Always the same few thousand pixels, however big the screen is.
@@ -124,7 +126,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
     mReach.uniforms.tMap.value = rtAura[0].texture; mReach.uniforms.uDir.value.set(1 / AN, 0); fsq(mReach, rtAura[1]); mReach2.uniforms.tMap.value = rtAura[1].texture; mReach2.uniforms.uDir.value.set(0, 1 / AN); fsq(mReach2, rtAura[2]); }
 
   // --- trip compose
-  const mTrip = mat(common + sky() + skyScenes() + depthLib + /* glsl */`varying vec2 vUv; uniform sampler2D tMap, tTrail, tAura; uniform vec2 uTexel; uniform vec4 uSunScr, uCatScr, uAura;
+  const mTrip = mat(common + sky() + skyScenes() + depthLib + SOUND + /* glsl */`varying vec2 vUv; uniform sampler2D tMap, tTrail, tAura; uniform vec2 uTexel; uniform vec4 uSunScr, uCatScr, uAura;
     #define AUM ${(2 * AW / AN).toFixed(6)}
     #define AUR ${(AR * 2 * AW / AN).toFixed(4)}
     float reachOf(vec2 uv){ return texture2D(tAura,(uv-uAura.xy)/uAura.zw*.5+.5).r*AUM; }   // metres from the cat's outline
@@ -159,7 +161,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
         if(hit>.5) uv=best; else { vec2 u=uv+vec2(0.,own*.55*f_/max(z,1.5)); float zk=linZ(texture2D(tDepth,u).r); if(abs(zk-z)<.6+z*.06 && u.y<.999) uv=u; }
         d=texture2D(tDepth,uv).r; z=linZ(d); P=worldAt(uv,z); dc=length(P-tripCat); } }
       vec3 dir=normalize(P-cameraPosition);
-      vec4 c4=texture2D(tMap,uv); vec3 c=min(c4.rgb,vec3(60.)); float solid=smoothstep(.80,.45,c4.a);   // alpha .25 marks things that never dissolve: the statue, the heads
+      vec4 c4=texture2D(tMap,uv); vec3 c=min(sound(c4.rgb),vec3(60.)); float solid=smoothstep(.80,.45,c4.a);   // alpha .25 marks things that never dissolve: the statue, the heads
       vec4 tr=texture2D(tTrail,mix(uv,vUv,1.-kal));
       float zone=tripZone(P)*smoothstep(.1,.5,tripL), safe=1.-zone;
       // colour separation: only where something ends
@@ -197,7 +199,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       gl_FragColor=vec4(max(c,0.),1.); }`, { tMap: T(), tTrail: T(), tAura: { value: rtAura[2].texture }, uAura });
 
   // --- develop
-  const mFinal = mat(common + depthLib + /* glsl */`varying vec2 vUv; uniform sampler2D tMap, tBloom, tShaft${AO ? ', tAO' : ''}${VOL ? ', tVol' : ''}; uniform vec2 uTexel; uniform vec4 uSunScr;${AO ? ' uniform float uAO;' : ''}${VOL ? ' uniform float uVol;' : ''}
+  const mFinal = mat(common + depthLib + SOUND + /* glsl */`varying vec2 vUv; uniform sampler2D tMap, tBloom, tShaft${AO ? ', tAO' : ''}${VOL ? ', tVol' : ''}; uniform vec2 uTexel; uniform vec4 uSunScr;${AO ? ' uniform float uAO;' : ''}${VOL ? ' uniform float uVol;' : ''}
     uniform float uExposure,uBloom,uShaft,uVig,uGrain,uDof,uHaze,uSat,uContrast,uFrame; uniform vec3 uSunCol,uShadowTint,uHighTint;
     vec3 agxC(vec3 x){ vec3 a=x*x,b=a*a; return 15.5*b*a-40.14*b*x+31.96*b-6.868*a*x+.4298*a+.1191*x-.00232; }
     vec3 agx(vec3 c, float sat, float con){
@@ -219,11 +221,11 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       if(coc>.15){ vec2 s=uTexel*coc*(1.+.0*z); c=texture2D(tMap,vUv).rgb*1.5; float w=1.5; float a0=6.2831853*h12(gl_FragCoord.xy);
         for(int i=0;i<8;i++){ float a=a0+float(i)*2.39996, q=sqrt((float(i)+.6)/8.); vec2 o=vec2(cos(a),sin(a))*q*s; float zs=linZ(texture2D(tDepth,vUv+o).r), k=smoothstep(12.,30.,zs); c+=min(texture2D(tMap,vUv+o).rgb,vec3(12.))*k; w+=k; } c/=w; }
       else { c=texture2D(tMap,vUv).rgb; if(ca>.01){ vec2 o=r*ca*.0024; c.r=texture2D(tMap,vUv+o).r; c.b=texture2D(tMap,vUv-o).b; } }
-      c=max(c,0.); ${AO ? `if(z<48.&&uAO>.001){ float a=joint(tAO,z).r, lum=dot(c,vec3(.25,.6,.15)); a=mix(1.,a,uAO*mix(1.,.5,smoothstep(.30,1.4,lum))); vec3 al=clamp(c/(max(c.r,max(c.g,c.b))+.02),0.,1.)*.55; c*=max(vec3(a),((a*(2.0404*al-.3324)+(-4.7951*al+.6417))*a+(2.7552*al+.6903))*a); }` : ''}   // open sunlight fills the corners: the shade gets the full effect
+      c=sound(c); ${AO ? `if(z<48.&&uAO>.001){ float a=joint(tAO,z).r, lum=dot(c,vec3(.25,.6,.15)); a=mix(1.,a,uAO*mix(1.,.5,smoothstep(.30,1.4,lum))); vec3 al=clamp(c/(max(c.r,max(c.g,c.b))+.02),0.,1.)*.55; c*=max(vec3(a),((a*(2.0404*al-.3324)+(-4.7951*al+.6417))*a+(2.7552*al+.6903))*a); }` : ''}   // open sunlight fills the corners: the shade gets the full effect
       vec3 dir=normalize(mat3(uCamW)*viewRay(vUv)); float cs=max(dot(dir,normalize(tripSun)),0.);
       float air=1.-exp(-z*.012), beam=1.; ${VOL ? 'if(uVol>.001){ vec3 q=joint(tVol,z); beam=mix(1.,mix(.25,1.,q.b),min(1.,uVol)); q.r*=mix(1.,.35,skyMask(texture2D(tDepth,vUv).r)); c=c*(1.-.35*min(.6,q.r)*uVol)+uSunCol*q.r*uVol*(1.-tripL*.8); }' : ''} c+=uSunCol*uHaze*beam*air*(pow(cs,5.)*.55+pow(cs,40.)*.45)*(1.-tripL*.85);
       float sh=0.; if(uSunScr.w>.001){ vec2 q=uTexel*4.; sh=.25*(texture2D(tShaft,vUv+q*vec2(.9,.4)).r+texture2D(tShaft,vUv+q*vec2(-.9,-.4)).r+texture2D(tShaft,vUv+q*vec2(-.4,.9)).r+texture2D(tShaft,vUv+q*vec2(.4,-.9)).r)*uSunScr.w; } c+=mix(uSunCol,tripPal[3]*1.2,smoothstep(.2,.8,tripL)*.8)*sh*uShaft*(1.-.72*smoothstep(.2,.9,tripL));
-      vec3 b=texture2D(tBloom,vUv).rgb; c+=b*uBloom;
+      vec3 b=sound(texture2D(tBloom,vUv).rgb); c=sound(c+b*uBloom);
       c*=uExposure*(1.+.04*tripL);
       float l=dot(c,vec3(.2126,.7152,.0722)); c*=mix(uShadowTint,uHighTint,smoothstep(.02,.9,l/(l+.35)));    // cool shadows, amber lights
       float v=1.-uVig*smoothstep(.12,1.15,r2*1.15); c*=v*mix(vec3(1.),vec3(1.02,.99,.95),r2);

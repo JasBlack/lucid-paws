@@ -102,7 +102,7 @@ export function createGuide({ scene, trip, camera, col, world, player, play, G }
         vQ=vec2(position.x*2.,position.y); vK=tripNext.w*smoothstep(.1,.5,tripL)*smoothstep(1.,2.4,cat); float w=mix(1.,2.4,smoothstep(4.,20.,d)), h=mix(2.6,7.,smoothstep(4.,20.,d));
         gl_Position=projectionMatrix*viewMatrix*vec4(b+r*position.x*w+vec3(0.,position.y*h-.02,0.),1.); }`, fragmentShader: /* glsl */`
       uniform float tripT; varying vec2 vQ; varying float vK;
-      void main(){ float x=abs(vQ.x), y=vQ.y, core=smoothstep(.34,.10,x), veil=smoothstep(1.,.25,x), up=1.-y*y*(3.-2.*y), rise=.75+.25*sin(y*9.-tripT*2.); float a=(core*.90+veil*.42*rise)*up*vK; if(a<.004) discard;
+      void main(){ float x=abs(vQ.x), y=vQ.y, core=smoothstep(.34,.10,x), veil=smoothstep(1.,.25,x), up=1.-y*y*(3.-2.*y), rise=.75+.25*sin(y*9.-tripT*2.), lens=smoothstep(1.,2.8,1./gl_FragCoord.w); /* the camera follows the cat through it: gone before it can fill the screen */ float a=(core*.90+veil*.42*rise)*up*vK*lens; if(a<.004) discard;
         gl_FragColor=vec4(mix(vec3(2.6,2.0,.10),vec3(6.,5.6,2.2),core),a); }` });
     m.userData.noTrip = true; const beam = S.beam = new THREE.Mesh(g, m); beam.name = 'next-landing'; beam.frustumCulled = false; beam.renderOrder = 7; beam.raycast = () => { }; beam.visible = false; scene.add(beam); const upd = S.update; S.update = (...a) => { upd(...a); beam.visible = trip.uniforms.tripNext.value.w > .01; }; }
   S.dev = { aim, P, cur, edge, lay, out, movers }; return S;
