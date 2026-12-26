@@ -2,7 +2,7 @@
 
 **A 3D cat parkour game across the rooftops of Istanbul.** Someone took your dinner. Chase it over tiles, cables, boats and snow, and mind the catnip: the world does not stay the way it was. By [JAS.BLACK](https://jas.black).
 
-**[Play it: lucidpaws.jas.black](https://lucidpaws.jas.black)**
+**[Play it: lucid.jas.black](https://lucid.jas.black)**
 
 ![The menu of Lucid Paws](docs/menu.jpg)
 
