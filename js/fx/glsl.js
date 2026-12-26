@@ -205,7 +205,8 @@ void tripSurface(inout vec3 alb, inout float rough, inout float metal, inout vec
   float dc = length(P-tripCat);
   float lum = dot(alb, vec3(.2126,.7152,.0722));
   float zone = tripZone(P), top = smoothstep(.50,.78,Ng.y)*smoothstep(-6.,-3.,P.y-tripCat.y), land = zone*top*smoothstep(.10,.50,tripL);   // land: what paws can stand on soon
-  float calm = mix(1.,.16,zone);
+  float deep = smoothstep(3.5,11.,tripCat.y-P.y);          // far below the way: dim and simple, so the roofs you can land on stand out
+  float calm = mix(1.,.16,zone)*mix(1.,.30,deep);
   float NV = clamp(dot(N,V),0.,1.);
   // the way on: surfaces ahead that paws can use go quiet, and light runs along them
   float way=0., wayS=0., wide=0.;
@@ -244,7 +245,7 @@ void tripSurface(inout vec3 alb, inout float rough, inout float metal, inout vec
     // the old material stays inside the new one: its light and dark detail modulates the ornament
     float keep = clamp(lum/.28, .18, mix(1.,1.75,smoothstep(.4,1.,TRIP_TOP)));
     vec3 na = pat*mix(1.,keep,.42)*mix(.50,1.60*TRIP_TOP,smoothstep(.25,.8,Ng.y))*mix(1.,1.18,wide);   // tops read lighter than walls: that is where paws can land
-    na *= mix(1.,.50,zone*(1.-top));                       // walls close by stay deep, so that the floor is what is light
+    na *= mix(1.,.42,deep); na *= mix(1.,.50,zone*(1.-top));                       // walls close by stay deep, so that the floor is what is light
     float cov = smoothstep(0.,.035, g.x+adv*.085-.02);   // straps and veins run ahead, the fields fill in behind them
     float k = cov*mix(.92,1.,calm)*mix(.70,1.,smoothstep(.15,.8,tripL));
     alb = mix(alb, na*1.15, k); rough = mix(rough, rgh, k*.85); rough = max(rough, .5*smoothstep(8.,30.,vdist)); metal *= 1.-k*.7;
@@ -257,7 +258,7 @@ void tripSurface(inout vec3 alb, inout float rough, inout float metal, inout vec
   // every landing close by looks the same in every level: a plain light floor that still shows its own planks and tiles. The next one wears a slow ring of light
   if(land>.002){ vec3 fl=mix(vec3(.95),tripPal[3],.30)*TRIP_LAND*(.78+.24*clamp(lum/.30,0.,1.2)); { vec3 pe=tripRainbow(dot(P.xz,vec2(.037,.026))+.10*sin(P.x*.31+P.z*.23)-tripT*.018); fl*=mix(vec3(1.),pe/max(dot(pe,vec3(.2126,.7152,.0722)),.12),TRIP_PEARL); }      // mother of pearl: hue only, no pattern in light and dark
     alb=mix(alb,fl,land); rough=mix(rough,.85,land); metal*=1.-land; relief*=1.-land; emis*=1.-land; emis+=fl*land*TRIP_GLOW; }
-  if(tripNext.w>.01 && Ng.y>.4){ float r=length(P.xz-tripNext.xz), on=tripNext.w*smoothstep(.9,.4,abs(P.y-tripNext.y))*smoothstep(.1,.5,tripL), w=max(fwidth(r),.004), sz=mix(1.,2.,smoothstep(5.,15.,dc)), R=.42+.34*(1.-fract(tripT*.42)); r/=sz; vec3 nc=vec3(1.,.93,.25);
+  if(tripNext.w>.01 && Ng.y>.4){ float r=length(P.xz-tripNext.xz), on=tripNext.w*smoothstep(.9,.4,abs(P.y-tripNext.y))*smoothstep(.1,.5,tripL), w=max(fwidth(r),.004), sz=mix(1.15,3.2,smoothstep(4.,16.,dc)), R=.42+.34*(1.-fract(tripT*.42)); r/=sz; vec3 nc=vec3(1.,.93,.25);
     float a=smoothstep(.075+w,.045,abs(r-.42))+.75*smoothstep(.045+w,.015,abs(r-R))*fract(tripT*.42); alb=mix(alb,nc*.75,min(1.,a)*on); emis+=nc*(a*.85+.16*smoothstep(1.5,.2,r))*on; }
   if(way>.002){ float k=smoothstep(.12,.45,tripL), run=.5+.5*cos(6.28318*(wayS*.8-tripT*.45)); vec3 rc=tripRainbow(wayS*.17-tripT*.06); alb=mix(alb,rc*.8+.05,way*k*.90); emis+=rc*way*k*(.10+.22*run); rough=mix(rough,.5,way*k); }
   // growing front: thin bright shoots

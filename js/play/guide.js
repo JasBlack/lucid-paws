@@ -62,7 +62,7 @@ export function createGuide({ scene, trip, camera, col, world, player, play, G }
   // which move is next, and what of it to light. Returns the mover the line lies on, null for the world, undefined for nothing
   const cur = () => { let i = 0; while (i < list.length && list[i].tb <= play.S.t + .1) i++; return i; };
   // where the next real move lands, for the light that waits there during a trip
-  S.next = v => { for (let i = cur(); i < list.length; i++) { const e = list[i]; if (e.walk) continue; if (track.dist(e.ta) - track.dist(play.S.t) > 16) break; out(movers(e.h.m), e.h.b, v); if (Math.hypot(v.x - player.P.x, v.z - player.P.z) > 1.1 || Math.abs(v.y - player.P.y) > .7) return v; } return null; };
+  S.next = v => { for (let i = cur(); i < list.length; i++) { const e = list[i]; if (e.walk) continue; if (track.dist(e.ta) - track.dist(play.S.t) > 24) break; out(movers(e.h.m), e.h.b, v); if (Math.hypot(v.x - player.P.x, v.z - player.P.z) > 1.1 || Math.abs(v.y - player.P.y) > .7) return v; } return null; };
   function aim(only) { S.kind = ''; let i = cur(); while (i < list.length && list[i].walk) i++; const e = list[i], s0 = track.dist(play.S.t); let goal = null; if (e) { const h = e.h, ma = movers(h.ma), m = movers(h.m), a = out(ma, h.a, V()), b = out(m, h.b, V()); goal = Math.hypot(a.x - player.P.x, a.z - player.P.z) > 1 ? a : b; S.hop = h.name;
       if (track.dist(e.ta) - s0 < NEAR) { let ok = false, kind = 'edge', on = m; const L = player.gadgets?.list || [], near = k => { let g = null, d = 9; for (const q of L) { if (q.type !== k) continue; const l = q.pos.distanceTo(a); if (l < d) { d = l; g = q; } } return h.g !== undefined && L[h.g]?.type === k ? L[h.g] : g; };
         switch (h.kind) {
@@ -94,6 +94,17 @@ export function createGuide({ scene, trip, camera, col, world, player, play, G }
     const wild = (player.trip || 0) > .3, busy = !ok || /sled|box|swing|wallrun/.test(mode) || player.arc || player.lift > 0 || G.photo || play.S.eaten || player.locked > 0, arm = armed >= 0 && !!list[armed] && track.dist(list[armed].ta) - s < NEAR - 1, want = !busy && (arm || wild || S.wait > WAIT); /* on catnip nobody has to wait for it */ k = want ? Math.min(1, k + dt * 2.2) : Math.max(0, k - dt * 5); if (k <= 0) { S.on = 0; mesh.visible = false; if (!busy) line.t = 9, line.rest = 0; return; }
     if (want) { age += dt; line.t += dt; if (line.t > line.T) { if ((line.rest -= dt) <= 0) if (line.i === i && !line.m && S.kind && from.distanceToSquared(player.P) < .02) { line.t = 0; line.rest = .8 - .35 * clamp(age / GROW, 0, 1); } else { /* nobody moved: the same line again, no new search */ line.i = i; from.copy(player.P); P.length = 0; const m = aim((arm || wild) && S.wait <= WAIT); line.rest = .8 - .35 * clamp(age / GROW, 0, 1); if (m === undefined || !lay(m)) { line.t = 9; line.rest = .5; S.kind = ''; mesh.visible = false; } } } } const run = line.t / line.T;
     if (run > 1) { S.on = 0; mesh.visible = false; return; } S.on = k * (.42 + .58 * clamp(wild ? 1 : age / GROW, 0, 1)); U.uK.value = S.on; U.uWild.value = Math.max(white, clamp((player.trip || 0) * .3, 0, 1)); U.uH.value = -.12 + 1.3 * run * (1.35 - .35 * run); U.uRes.value.set(innerWidth, innerHeight); mesh.visible = true; if (line.m) mesh.matrix.compose(line.m.pos, line.m.quat, ONE); else mesh.matrix.identity(); mesh.matrixWorldNeedsUpdate = true; };
+  // in a trip a soft column of light stands on the next landing: a ring on the floor is lost at a flat angle, this is not
+  if (trip?.uniforms?.tripNext) { const g = new THREE.PlaneGeometry(1, 1, 1, 8); g.translate(0, .5, 0); g.boundingSphere = new THREE.Sphere(V(), 1e4);
+    const m = new THREE.ShaderMaterial({ uniforms: trip.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: warp + /* glsl */`
+      varying vec2 vQ; varying float vK;
+      void main(){ vec3 n=tripNext.xyz, to=n-cameraPosition; float d=length(to), cat=length(n.xz-tripCat.xz); vec3 r=normalize(vec3(-to.z,0.,to.x)); vec3 b=tripWarp(n);
+        vQ=vec2(position.x*2.,position.y); vK=tripNext.w*smoothstep(.1,.5,tripL)*smoothstep(1.,2.4,cat); float w=mix(1.,2.4,smoothstep(4.,20.,d)), h=mix(2.6,7.,smoothstep(4.,20.,d));
+        gl_Position=projectionMatrix*viewMatrix*vec4(b+r*position.x*w+vec3(0.,position.y*h-.02,0.),1.); }`, fragmentShader: /* glsl */`
+      uniform float tripT; varying vec2 vQ; varying float vK;
+      void main(){ float x=abs(vQ.x), y=vQ.y, core=smoothstep(.34,.10,x), veil=smoothstep(1.,.25,x), up=1.-y*y*(3.-2.*y), rise=.75+.25*sin(y*9.-tripT*2.); float a=(core*.90+veil*.42*rise)*up*vK; if(a<.004) discard;
+        gl_FragColor=vec4(mix(vec3(2.6,2.0,.10),vec3(6.,5.6,2.2),core),a); }` });
+    m.userData.noTrip = true; const beam = S.beam = new THREE.Mesh(g, m); beam.name = 'next-landing'; beam.frustumCulled = false; beam.renderOrder = 7; beam.raycast = () => { }; beam.visible = false; scene.add(beam); const upd = S.update; S.update = (...a) => { upd(...a); beam.visible = trip.uniforms.tripNext.value.w > .01; }; }
   S.dev = { aim, P, cur, edge, lay, out, movers }; return S;
 }
 const _a = V(), _b = V(), _o = V(), _d = V(), _p = V(), _s = V(), ONE = V(1, 1, 1);

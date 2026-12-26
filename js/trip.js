@@ -178,7 +178,7 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
     // the next few seconds of the run, so the patterns can leave the path readable. null: no idea
     way(pts) { const W = uniforms.tripWay.value, on = pts ? 1 : 0; for (let i = 0; i < 7; i++) { if (pts) { W[i].x = pts[i].x; W[i].y = pts[i].y; W[i].z = pts[i].z; } W[i].w += (on - W[i].w) * .06; } },
     // the next landing: a ring of light waits there. It fades out here and in again there, it never slides
-    next(p, dt) { const N = uniforms.tripNext.value, far = !p || a.copy(p).distanceToSquared(N) > .16; if (far && N.w > 0) N.w = Math.max(0, N.w - dt * 5); else if (p) { N.x = p.x; N.y = p.y; N.z = p.z; N.w = Math.min(1, N.w + dt * 3); } },
+    next(p, dt) { const N = uniforms.tripNext.value, far = !p || a.copy(p).distanceToSquared(N) > 1.2; if (far && N.w > 0) N.w = Math.max(0, N.w - dt * 12); else if (p) { N.x = p.x; N.y = p.y; N.z = p.z; N.w = Math.min(1, N.w + dt * 7); } },
     // strength ~0..1.5; position defaults to the cat. Patterns bloom outwards from it.
     pulse(strength = 1, position) {
       if (L.value < 0.01 && target === 0) return;
