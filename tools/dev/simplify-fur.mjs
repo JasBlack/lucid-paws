@@ -1,0 +1,7 @@
+import { MeshoptSimplifier as M } from 'meshoptimizer'; import fs from 'fs'; await M.ready;
+const meta=JSON.parse(fs.readFileSync('assets/cat.json')),buf=fs.readFileSync('assets/cat.bin'),TA={float32:Float32Array,int8:Int8Array,uint8:Uint8Array,uint32:Uint32Array};
+const out={};meta.lods.forEach((l,k)=>{const A={};for(const n in l.at){const a=l.at[n];A[n]=new TA[a.t](buf.buffer.slice(buf.byteOffset+a.off,buf.byteOffset+a.off+a.n*TA[a.t].BYTES_PER_ELEMENT));} console.log('lod',k,'verts',l.nv,'tris',A.idx.length/3,Object.entries(l.at).map(([n,a])=>n+':'+a.t+a.n/l.nv).join(' '));
+ const pn=Object.keys(l.at).find(n=>l.at[n].t==='float32'&&l.at[n].n===l.nv*3); const nn=Object.keys(l.at).find(n=>/^n/.test(n)&&n!=='nv');
+ for(const T of k?[5000,3500]:[14000,9000,6000]){ const nrm=new Float32Array(l.nv*3); const raw=A[nn]; const st=raw.length/l.nv; for(let i=0;i<l.nv;i++)for(let j=0;j<3;j++)nrm[i*3+j]=raw[i*st+j]/(raw instanceof Int8Array?127:1);
+  const [ix,err]=M.simplifyWithAttributes(A.idx,A[pn],3,nrm,3,[.012,.012,.012],null,T*3,.05); console.log(' target',T,'->',ix.length/3,'err',err.toFixed(5), 'verts used',new Set(ix).size); if(T===3500)out.low=ix;if(T===9000)out.med=ix;if(T===14000)out.high=ix; }});
+fs.writeFileSync('assets/cat-shell.js','// lighter triangle lists for the fur layers, made with meshoptimizer (tools: same vertices, fewer triangles)\nexport default {'+Object.entries(out).map(([k,ix])=>k+':"'+Buffer.from(new Uint16Array(ix).buffer).toString('base64')+'"').join(',')+'};\n'); console.log(fs.statSync('assets/cat-shell.js').size);

@@ -1,0 +1,65 @@
+# LUCID PAWS by JAS.BLACK
+
+**A 3D cat parkour game across the rooftops of Istanbul.** Someone took your dinner. Chase it over tiles, cables, boats and snow, and mind the catnip: the world does not stay the way it was. By [JAS.BLACK](https://jas.black).
+
+**[Play it: lucidpaws.jas.black](https://lucidpaws.jas.black)**
+
+![The menu of Lucid Paws](docs/menu.jpg)
+
+Free, no account needed. Your stars, hats and times are kept in your own browser.
+
+## What is in it
+
+- Eleven levels and Endless Roofs, with secret roads, fast roads and relics
+- Eight cats, seven of them with a power of their own
+- A different catnip trip in almost every level, with paths that only exist while it lasts
+- Two bosses: the Gull King and Kartopu the snowball
+- A dare every day, a challenge every week, cat crimes and hats
+- Ghost codes: send one to a friend and let them race you
+
+![Bosses and trips](docs/bosses-and-trips.jpg)
+
+**Please note:** the trips have strong moving patterns and colour. Choose the gentle trip in the menu if those affect you.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| W A S D | Run |
+| Space | Jump, again and again |
+| E in the air | Trick. With a direction: flip or helicat |
+| F or click | Pounce |
+| C | Slide, or roll out of a landing |
+| Shift | Zoomies |
+| Q | Meow, starfish in the air |
+| R | Last checkpoint, hold to start over |
+| V / P | Look behind / slow motion |
+
+Gamepad and touch work too.
+
+## Run it on your computer
+
+It is plain JavaScript with no build step. With Node installed:
+
+```bash
+node tools/serve.mjs 8080
+```
+
+Then open http://localhost:8080 in a current browser with WebGL 2.
+
+## World leaderboard
+
+Off by default. [server/README.md](server/README.md) explains how to switch it on.
+
+## Where things are
+
+| Folder | What |
+| --- | --- |
+| `js/` | The game: cat, movement, levels, bosses, sound |
+| `js/world/levels/` | One set of files per level |
+| `js/fx/` | Trips, music and sound effects, all made in code |
+| `assets/` | Cat model, trip statue, level pictures |
+| `server/` | Optional world leaderboard |
+| `tools/` | The robots and checks used to test the game |
+
+Credits: [CREDITS.md](CREDITS.md). Rights: [LICENSE](LICENSE).

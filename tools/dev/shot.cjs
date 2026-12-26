@@ -1,0 +1,5 @@
+// node tools/dev/shot.cjs <page?query> <out.png> <WxH> <js returning after draw>
+const {chromium}=require('playwright'),{spawn}=require('child_process'),path=require('path');
+(async()=>{const [,,page,out,size,js]=process.argv,[W,H]=size.split('x').map(Number);const sv=spawn('node',[path.join(__dirname,'../serve.mjs')]);const url=await new Promise(r=>sv.stdout.once('data',d=>r(String(d).trim())));
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:W,height:H}});p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|GL Driver/i.test(m.text()))console.log(m.type(),m.text().slice(0,900))});p.on('pageerror',e=>console.log('PAGEERR',e.message));
+try{await p.goto(url+page);await p.waitForFunction('window.ready',null,{timeout:45000});const r=await p.evaluate(js);if(r!==undefined)console.log(typeof r==='string'?r:JSON.stringify(r));await p.screenshot({path:out,timeout:60000})}catch(e){console.log('ERR',e.message.slice(0,400))}await b.close();sv.kill()})();

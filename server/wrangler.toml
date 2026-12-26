@@ -1,0 +1,12 @@
+name = "lucid-paws-board"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# which pages may ask: "*" for any, or a list such as "https://paws.example.com,https://www.example.com"
+ORIGINS = "*"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lucid-paws"
+database_id = "PASTE-THE-ID-HERE"

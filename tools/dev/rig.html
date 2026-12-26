@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#445"><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {loadCatData,CatModel,CATS} from '../../js/cat.js';import {CatRig} from '../../js/catrig.js';
+const Q=new URLSearchParams(location.search),r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.toneMapping=THREE.AgXToneMapping;r.toneMappingExposure=1.15;r.shadowMap.enabled=true;r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(.42,.46,.55);const sun=new THREE.DirectionalLight(new THREE.Color(1,.82,.6),4.2);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-.7,right:.7,top:.7,bottom:-.7,near:.1,far:6});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.004;s.add(sun,sun.target);s.add(new THREE.HemisphereLight(new THREE.Color(.6,.68,.85),new THREE.Color(.45,.33,.25),2));
+const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');g.fillStyle='#8a6f5c';g.fillRect(0,0,64,64);g.fillStyle='#78604f';g.fillRect(0,0,32,32);g.fillRect(32,32,32,32);const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=1000;tx.repeat.set(400,400);tx.colorSpace='srgb';
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({map:tx,roughness:.9}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+const data=await loadCatData();const m=new CatModel(data,CATS[+Q.get('cat')||0],{quality:'med'});s.add(m.group);
+const rig=new CatRig(m,(o,d,far)=>{const t=(0-o.y)/d.y;return t>=0&&t<far?{point:o.clone().addScaledVector(d,t),normal:new THREE.Vector3(0,1,0),surf:1}:null});
+const P=new THREE.Vector3(),q=new THREE.Quaternion(),v=new THREE.Vector3();rig.reset(P,q);
+const cam=new THREE.PerspectiveCamera(26,1,.02,60);
+// film(n cols x rows, setup(frame,time)->inputs, dtBetween, warmup, cam offset)
+window.film=(o)=>{const {cols,rows,step=1/30,warm=1,view=[1.5,.25,0],look=[0,.17,0],f}=o,n=cols*rows,w=innerWidth/cols,h=innerHeight/rows,H=1/60;let t=0;const adv=(D)=>{for(let k=0;k<Math.round(D/H);k++){const i=f(t);v.set(...(i.v||[0,0,0]));if(i.yaw!==undefined)q.setFromAxisAngle(new THREE.Vector3(0,1,0),i.yaw);if(i.y!==undefined)P.y=i.y;P.x+=v.x*H;P.z+=v.z*H;rig.update(H,Object.assign({P,q,v,grounded:true,upright:0,crouch:0,look:new THREE.Vector3(0,0,-1).applyQuaternion(q)},i.in,{P,q,v}));if(i.ev)i.ev(rig);t+=H}};adv(warm);r.setScissorTest(true);
+for(let i=0;i<n;i++){adv(step);sun.position.copy(P).add(new THREE.Vector3(1.2,1.5,-.9));sun.target.position.copy(P);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.copy(P).add(new THREE.Vector3(...view));cam.lookAt(P.x+look[0],P.y+look[1],P.z+look[2]);const x=(i%cols)*w,y=innerHeight-h*(1+(i/cols|0));r.setViewport(x,y,w,h);r.setScissor(x,y,w,h);r.render(s,cam)}};window.rig=rig;window.ready=1;
+</script>

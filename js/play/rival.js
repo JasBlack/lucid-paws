@@ -1,0 +1,21 @@
+// The thief: a second real cat, its body driven by the same rig as yours, running a recorded line over the roofs.
+import * as THREE from 'three';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
+export function createRival({ scene, data, CatModel, CatRig, coat, quality, furTint, col, track, bars, onStep }) {
+  const model = new CatModel(data, coat, { quality: quality === 'high' ? 'med' : 'low', furTint }); scene.add(model.group); model.group.visible = false; let floor = null; const rig = new CatRig(model, (o, d, f) => { if (floor !== null && d.y < -.3) { const L = (o.y - floor) / -d.y; return L > 0 && L < f ? { back: false, point: V().copy(o).addScaledVector(d, L), normal: V(0, 1, 0), distance: L, surf: 0, trip: false, mv: null } : null; } return col.ray(o, d, f); }); rig.onStep = onStep || (() => { });
+  const R = { model, rig, on: false, P: V(), q: new THREE.Quaternion(), v: V(), t: 0, rate: 0, sit: 0, idle: 0, mode: 'ground', off: null, meow: 0, mouth: V(), chest: V() }; const wind = V(), dq = new THREE.Quaternion();
+  R.show = b => { if (b && !R.on) { floor = null; R.place(R.t); rig.reset(R.P, R.q); } R.on = b; model.group.visible = b; };
+  R.warm = b => { model.group.visible = b || R.on; model.group.traverse(o => { if (!o.isMesh) return; if (b) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } else if (o.userData.fc !== undefined) o.frustumCulled = o.userData.fc; }); }; // drawn once while loading, so it does not stutter when it first shows up
+  R.place = t => { R.t = t; track.pos(t, R.P); track.quat(t, R.q); R.v.set(0, 0, 0); R.off = null; R.mode = track.mode(t); };
+  R.put = (p, yaw) => { floor = p.y; R.P.copy(p); R.q.setFromAxisAngle(UP, yaw); R.v.set(0, 0, 0); R.off = null; R.mode = 'ground'; R.sit = 1; R.idle = 0; R.on = true; rig.reset(R.P, R.q); model.group.visible = true; };
+  R.flee = dir => { R.off = { v: V().copy(dir).multiplyScalar(4.2).setY(4.4), t: 0 }; };
+  R.update = (dt, { cat, camera, time, still }) => { if (!R.on) return; const P0 = R.P.clone();
+    if (R.off) { R.off.t += dt; R.off.v.y -= 9.81 * dt; R.P.addScaledVector(R.off.v, dt); R.v.copy(R.off.v); R.mode = 'air'; const yaw = Math.atan2(-R.off.v.x, -R.off.v.z); R.q.slerp(dq.setFromAxisAngle(UP, yaw), 1 - Math.exp(-8 * dt)); if (R.off.t > 1.6) R.show(false); }
+    else if (!still) { R.t = Math.min(track.len, R.t + dt * R.rate); track.pos(R.t, R.P); track.quat(R.t, R.q); track.vel(R.t, R.v).multiplyScalar(R.rate); R.mode = track.mode(R.t); }
+    else { R.v.multiplyScalar(Math.exp(-12 * dt)); const d = V().copy(cat).sub(R.P).setY(0); if (d.lengthSq() > .04) { const yaw = Math.atan2(-d.x, -d.z), f = V(0, 0, -1).applyQuaternion(R.q), cur = Math.atan2(-f.x, -f.z), e = Math.atan2(Math.sin(yaw - cur), Math.cos(yaw - cur)); if (Math.abs(e) > .5) R.q.slerp(dq.setFromAxisAngle(UP, cur + e), 1 - Math.exp(-3.5 * dt)); } }
+    R.sit = damp(R.sit, still ? 1 : 0, still ? 3 : 14, dt); R.idle = still ? R.idle + dt : 0; R.meow = Math.max(0, R.meow - dt * 1.3); const m = R.mode, air = m === 'air' || m === 'swing'; let grip = null; if (m === 'swing') { let b = null, bd = 2; for (const k of bars) { const c = V().copy(k.a).add(k.b).multiplyScalar(.5), d = c.distanceTo(R.P); if (d < bd) { bd = d; b = c; } } if (b) grip = { c: b }; }
+    const f = V(0, 0, -1).applyQuaternion(R.q), look = still || !R.off && V().copy(cat).sub(R.P).length() < 2.5 && Math.sin(time * 1.7) > .4 ? V().copy(cat).sub(R.P) : f;
+    rig.update(dt, { P: R.P, q: R.q, v: R.v, low: m === 'slide' ? 1 : 0, slide: m === 'slide' ? 1 : 0, grip, tuck: 0, pounce: 0, sit: R.sit > .02 ? R.sit : 0, idleT: Math.min(5.5, R.idle), grind: m === 'rope' && R.v.length() > 3.5 ? 1 : 0, grounded: !air, upright: 0, crouch: 0, look, trip: 0, touch: false, balance: m === 'rope' ? 1 : 0, wall: m === 'climb' || m === 'wallrun' || m === 'cloth', reach: 0, meow: R.meow > .25 ? Math.sin((1 - R.meow) * 4) : 0, wind });
+    const H = rig.T.head; R.mouth.set(0, -.030, -.098).applyQuaternion(H.q).add(H.p); R.headQ = H.q; R.chest.copy(rig.T.chest.p); if (camera) model.lod(camera.position.distanceTo(R.P)); };
+  return R;
+}

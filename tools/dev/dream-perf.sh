@@ -1,0 +1,4 @@
+#!/bin/bash
+# triangles and draw calls of a whole frame along a level: dream-perf.sh dream|golden [quality]
+cd "$(dirname "$0")/../.."; export NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules}
+timeout 115 nice -n 5 node tools/dev/play.cjs "q=${2:-high}&level=$1&cat=boncuk" /tmp/perf.png 320x180 "game.start();const W=game.world,H=W.course.hops,P=game.player,I=game.renderer.info,o=[];await W.extra?.statue?.load();I.autoReset=false;const n=${3:-8};for(let k=0;k<n;k++){const i=Math.floor((k+.5)/n*H.length),h=H[i],d=h.B.clone().sub(h.A),y=Math.atan2(-d.x,-d.z);game.G.lives=7;P.spawn(h.A.clone(),y);game.cam.yaw=y;run(.3);game.draw();I.reset();game.draw();o.push(h.name+': '+(I.render.triangles/1000|0)+'k '+I.render.calls)}return o.concat('geometries '+I.memory.geometries+' textures '+I.memory.textures)" 2>&1 | grep -v parallel

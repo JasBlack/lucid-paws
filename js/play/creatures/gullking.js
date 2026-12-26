@@ -1,0 +1,106 @@
+// The Gull King: a harbour gull five meals past sensible, in a crown of chip forks and bottle caps and a cape that used to be an awning.
+// Wings, tail, beak and legs are the ones of gulls.js; the belly, the ruff, the brows, the cape and the regalia are his own.
+//   K.show(true); every frame: K.set({ mode, u, pos, dir, vel, hits, fish, look }); K.mark({ pos, normal, k, lock }) or K.mark(null)
+//   mode: fly | aim | lock | dive | stuck | hit | leave      pos = the middle of the bird, in `stuck` the place where the beak went in
+import * as THREE from 'three';
+import { Geo, V, lit, mesh, fx, curve, hex, lerp, clamp, smooth, damp, sat, rng, at, TAU } from './lib.js';
+import { gullGeo, BEND, SURF } from './gulls.js'; import { sardineGeo, goldMaterial } from './sardine.js'; import { GU } from './gad.js';
+export const SIZE = 2.75; const D = Math.PI / 180, PI = Math.PI, NECK = V(0, .024, .130);
+const belly = curve([[0, 1], [.28, 1.05], [.42, 1.42], [.60, 1.72], [.78, 1.6], [.92, 1.2], [1, 1]]), fat = z => belly(clamp((.262 - z) / .524, 0, 1))[0];
+const axis = curve([[-.262, .018, .010, .008], [-.205, .016, .028, .023], [-.12, .008, .054, .050], [-.03, .000, .071, .070], [.055, .004, .066, .068], [.132, .020, .043, .045], [.18, .036, .035, .037], [.262, .030, .011, .010]]);
+const tint = [.030, .036, .055], BEND2 = `if(aX.x>10.5){ float k=floor(aX.w+.5), u=aM.x; if(k==4.){ float s=aX.z, a=uK.x+uK.y*sin(uT*8.-u*5.+s*.7)*(.25+u), c=cos(a), q=sin(a); float w=mix(.050,.125,u)*(1.+.06*sin(uT*5.+s*3.)); vec3 b=vec3(0.,.074-.020*s*s,.100); p=b+vec3(s*w,-.030*s*s*(1.-u)+.012*sin(s*9.+uT*4.)*u,0.)+vec3(0.,q,-c)*u*.44; p.y+=.055*sin(min(1.,u*1.8)*1.5708)*(1.-abs(q)); n=normalize(vec3(s*.35-.5*cos(s*9.+uT*4.)*u,c,q)); } else p+=n*sin(uT*(9.+aX.z*5.)+aX.z*40.)*.005*uK.y*u*2.;
+  float w=aX.y; if(w>0.){ vec3 o=vec3(0.,.024,.130); float a=aD.z*w, b=aD.w*w; p-=o; p.yz=vec2(cos(a)*p.y-sin(a)*p.z,sin(a)*p.y+cos(a)*p.z); n.yz=vec2(cos(a)*n.y-sin(a)*n.z,sin(a)*n.y+cos(a)*n.z); p.xz=vec2(cos(b)*p.x+sin(b)*p.z,-sin(b)*p.x+cos(b)*p.z); n.xz=vec2(cos(b)*n.x+sin(b)*n.z,-sin(b)*n.x+cos(b)*n.z); p+=o; } } else {${BEND}}`;
+const SURF2 = SURF + /* glsl */`
+  if(vX.x>10.5){ float k=floor(vX.w+.5); glow=vec3(0.); metal=0.; float a=vM.z*2.-1., l=vM.x; ao=vC.a;
+    if(k<2.5){ float barb=sin((l*1.5-abs(a)*.4)*90.); float fine=smoothstep(.10,.02,fwidth(l)); vec3 base=k<1.5?vec3(.80,.83,.87):grey*.72; float mud=smoothstep(.55,1.,l+.18*(crN(vLp*70.)-.5))*vC.r; col=mix(base,vec3(.20,.17,.20),mud*.62); col*=1.+.10*barb*fine; col*=1.-.35*smoothstep(.12,.0,abs(a))*smoothstep(1.,.3,l); rough=.72; }
+    else if(k<3.5){ col=vec3(.012,.013,.03)*(1.+.8*crN(vLp*400.)); rough=.8; }
+    else { float s=vX.z; vec2 g=vec2(s*2.5,l*6.); vec2 c=fract(g)-.5; vec2 id2=floor(g); float r=length(c*vec2(1.,.9)); col=mix(vec3(.86,.006,.05),vec3(.90,.95,1.),smoothstep(.19,.16,r)*step(.5,fract((id2.x+id2.y)*.5)+.25)); float hem=max(smoothstep(.90,.915,l),smoothstep(.86,.88,abs(s))); col=mix(col,vec3(.78,.95,.05),hem); float ermine=smoothstep(.13,.11,l); col=mix(col,vec3(.9)*(1.-.92*smoothstep(.16,.10,length(fract(vec2(s*4.,l*16.))-.5))),ermine); col*=.82+.25*crN(vec3(s*5.,l*9.,2.)); rough=.78; }
+  } glow+=col*.10;`;
+function kingGeo(lo) {
+  const R = rng(17);
+  return gullGeo(lo, { fat, add(g) {
+    // one loose feather: root, outward normal, direction, length, width
+    const plume = (b, N, T, len, w, kind, head = 0, curl = .25, dark = 1) => { const S = V().crossVectors(N, T).normalize(), ph = R(), gap = .25 + .5 * R(), nk = R() < .4 ? .55 : 1; g.surf(lo ? 2 : 4, 2, (u, v, o) => { const a = (v - .5) * 2, pr = Math.min(1, .45 + u * 2) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 4))) * (u > gap && a > 0 ? nk : 1); return o.copy(b).addScaledVector(T, len * u).addScaledVector(S, a * w * pr).addScaledVector(N, .004 + len * curl * u * u - .3 * w * a * a); }, { col: [dark, 1, 1], m: (u, v) => [u, .7, v, 5], x: [11, head, ph, kind], center: V().copy(b).addScaledVector(N, -1), ao: u => lerp(.62, 1, smooth(0, .4, u)) }); };
+    const ring = (z, a, k = 1) => { const [y, w, h] = axis(z), f = fat(z) * k, c = Math.cos(a), s = Math.sin(a); return { b: V(w * f * s, y + h * f * c, z), n: V(s / w, c / h, 0).normalize() }; };
+    // breast and belly: rows that hang back and down, each a little out of line. He has not preened since spring
+    const rows = lo ? 7 : 10; for (let i = 0; i < rows; i++) { const z = lerp(.170, -.150, i / (rows - 1)), n = Math.round((lo ? 7 : 11) * (.7 + .5 * Math.sin(i / rows * PI))); for (let j = 0; j < n; j++) { const a = PI + (((j + (i % 2) * .5) / (n - .5)) - .5) * 4.0 + (R() - .5) * .16, q = ring(z + (R() - .5) * .012, a, .97), T = V((R() - .5) * .5, -.12 - .15 * R(), -1).addScaledVector(q.n, .10 + .30 * R()).normalize(); plume(q.b, q.n, T, .050 + .034 * R(), .017 + .008 * R(), 1, smooth(.10, .19, z), .10 + .35 * R(), R() < .3 ? .9 : .25); } }
+    // shoulders and back: grey, ruffled
+    for (let i = 0; i < (lo ? 14 : 30); i++) { const z = lerp(.10, -.17, R()), a = (R() - .5) * 2.1, q = ring(z, a, .98), T = V((R() - .5) * .7, .05, -1).addScaledVector(q.n, .2 + .4 * R()).normalize(); plume(q.b, q.n, T, .045 + .03 * R(), .015, 2, 0, .2 + .4 * R(), .5); }
+    // the ruff under the chin, and a quiff that the crown sits in
+    for (let i = 0; i < (lo ? 14 : 22); i++) { const a = PI + (i / 21 - .5) * 4.6, q = ring(.172 + .012 * (i % 3), a, 1), T = V(0, 0, -.55).addScaledVector(q.n, 1).normalize(); plume(q.b, V().crossVectors(T, V(Math.cos(a), -Math.sin(a), 0)).normalize(), T, .050 + .018 * R(), .015, 1, .8, .2, .2); }
+    for (let i = 0; i < 9; i++) { const s = (i / 8 - .5) * 2, b = V(s * .014, .068, .196 - .010 * Math.abs(s)), T = V(s * .7 + (R() - .5) * .3, .75 + .3 * R(), -.75).normalize(); plume(b, V(0, .5, .8), T, .050 + .035 * R(), .0065, 2, 1, .35, .2); }
+    // brows: two dark wedges that have never once agreed to anything
+    for (const s of [-1, 1]) g.surf(lo ? 5 : 8, 6, (u, v, o) => { const a = v * TAU, r = .0088 * Math.pow(Math.sin(PI * clamp(u * .92 + .06, 0, 1)), .5) * (1.15 - .5 * u), x = lerp(.010, .034, u), y = lerp(.0530, .0665, Math.pow(u, .8)), z = lerp(.246, .218, u); return o.set(s * x, y + Math.cos(a) * r, z + Math.sin(a) * r * 1.25); }, { col: [0, 0, 0], m: [.5, .8, .5, 5], x: [12, 1, 0, 3] });
+    // the cape: laid out flat here, hung and blown about in the shader
+    g.surf(lo ? 8 : 16, lo ? 6 : 12, (u, v, o) => o.set((v - .5) * .2, .1, .1 - u * .4), { col: [1, 1, 1], m: (u, v) => [u, .8, v, 5], x: (u, v) => [13, 0, (v - .5) * 2, 4], center: V(0, -9, 0) });
+  } });
+}
+// ---------------------------------------------------------------- regalia
+const WOOD = hex(0xeaff3b), TIN = hex(0xc9d4ea), INK = hex(0x0a0f3c), CAPS = [hex(0xff2f5e), hex(0x1fd6d2), hex(0x1233d6), hex(0xffffff), hex(0xeaff3b)], FORK = [hex(0xffffff), hex(0x1fd6d2), hex(0xff2f5e), hex(0x46b8ff)];
+function cap(g, m, c, lo) { // a bottle cap, 21 crimps like the real thing, face towards +z
+  const n = lo ? 21 : 42; g.surf(4, n, (u, v, o) => { const a = v * TAU, k = [0, .62, .86, 1, 1.12][Math.round(u * 4)] ?? 1, w = u > .7 ? 1 + .055 * Math.cos(a * 21) * smooth(.7, 1, u) : 1; return o.set(Math.cos(a) * k * w, Math.sin(a) * k * w, [.42, .42, .34, .10, -.10][Math.round(u * 4)] ?? 0); }, { mat: m, col: (u) => u < .2 ? CAPS[3] : u > .9 ? TIN : c, m: [.55, .28, 0, 0], center: V(0, 0, -3) }); g.surf(1, 14, (u, v, o) => o.set(Math.cos(v * TAU) * .30 * u * (1 + .35 * Math.cos(v * TAU * 5)), Math.sin(v * TAU) * .30 * u * (1 + .35 * Math.cos(v * TAU * 5)), .455), { mat: m, col: c, m: [.2, .4, 0, 0], center: V(0, 0, -3) }); }
+function crownGeo(lo) {
+  const g = new Geo(), R = rng(23), seg = lo ? 20 : 36, r = .0335;
+  // a sardine tin without its lid, still with a rolled edge and the tongue that opened it
+  g.lathe([[r - .002, .0005], [r, -.001], [r + .0008, .002], [r - .0004, .004], [r - .0002, .017], [r + .0010, .0185], [r + .0004, .0205], [r - .0016, .0200], [r - .0020, .004]], seg, { col: TIN, m: [1, .24, 0, 0] }); g.lathe([[r + .0002, .007], [r + .0018, .008], [r + .0018, .0125], [r + .0002, .0135]], seg, { col: CAPS[0], m: [0, .45, 0, 0] });
+  const pr = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU; pr.push(V(Math.cos(a) * .0062, .024 + Math.sin(a) * .0062, -r - .002)); } g.tube(pr, .0011, 5, { col: TIN, m: [1, .25, 0, 0], closed: true });
+  // forks: a flat wooden handle that widens into two tines, every one stuck in at its own angle
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + PI / 2, front = Math.max(0, Math.sin(a)), h = .050 + .022 * front + .006 * R(), m = at(Math.cos(a) * (r - .001), .004, Math.sin(a) * (r - .001), (R() - .5) * .16 - .10 * 0, PI / 2 - a, (R() - .5) * .34, 1), c = i % 2 ? WOOD : FORK[i % 4], o = { mat: m, col: (u, v) => [c[0] * (.86 + .14 * u), c[1] * (.86 + .14 * u), c[2] * (.86 + .14 * u)], m: [0, .55, 0, 0] };
+    g.surf(lo ? 5 : 9, 8, (u, v, q) => { const b = v * TAU, w = lerp(.0036, .0068, smooth(.15, .62, u)), x = Math.cos(b), y = Math.sin(b); return q.set(Math.sign(x) * Math.pow(Math.abs(x), .5) * w, u * h * .66, Math.sign(y) * Math.pow(Math.abs(y), .5) * .0013 + .004 * u * u); }, o);
+    for (const s of [-1, 1]) g.surf(lo ? 4 : 7, 6, (u, v, q) => { const b = v * TAU, w = lerp(.0025, .0009, u); return q.set(s * (.0044 + .0004 * u) + Math.cos(b) * w, h * (.64 + .36 * u), Math.sin(b) * .0012 + .004 + .003 * u); }, o); }
+  for (let i = 0; i < 7; i++) { const a = (i + .5) / 7 * TAU + PI / 2; cap(g, at(Math.cos(a) * (r + .002), .0125, Math.sin(a) * (r + .002), 0, PI / 2 - a, R() * 3, .0088), CAPS[i % 5], lo); } cap(g, at(0, .026, r + .004, -.12, 0, .3, .0135), CAPS[1], lo);
+  // chips. Nobody knows how long they have been up there
+  for (const [x, z, rz, rx, l] of [[-.012, .006, .35, -.1, .044], [.010, -.004, -.28, .2, .050], [.002, -.014, .06, .3, .040]]) g.surf(3, 4, (u, v, o) => { const a = (v + .125) * TAU, k = .0042 * 1.414; return o.set(Math.cos(a) * k + .003 * u * u, u * l, Math.sin(a) * k); }, { mat: at(x, .004, z, rx, .4, rz), col: (u) => u > .9 || u < .1 ? hex(0xc8a830) : hex(0xf6e25a), m: [0, .6, .015, 0] });
+  g.lathe([[0, .003], [r - .002, .003]], seg, { col: INK, m: [.4, .5, 0, 0] }); return g.build();
+}
+function ringGeo(lo) { // what the coast guard threw at him
+  const g = new Geo(), a = V(); g.surf(lo ? 24 : 44, lo ? 8 : 12, (u, v, o) => { const t = u * TAU, p = v * TAU, R0 = .078, r = .0205; return o.set(Math.cos(t) * (R0 + r * Math.cos(p)), Math.sin(t) * (R0 + r * Math.cos(p)), r * .85 * Math.sin(p)); }, { col: u => (u * 4 + .125) % 1 < .32 ? hex(0xff2f5e) : hex(0xffffff), m: [0, .42, 0, 0], center: V(), flip: undefined });
+  const pts = []; for (let i = 0; i <= 48; i++) { const t = i / 48 * TAU, k = .101 + .006 * Math.abs(Math.sin(t * 2)); pts.push(V(Math.cos(t + .15) * k, Math.sin(t + .15) * k, .004)); } g.tube(pts, .0022, 5, { col: hex(0xeaff3b), m: [0, .8, 0, 0], closed: true }); return g.build();
+}
+export function createGullking(env) {
+  const { group: root, trip, burst, lo } = env; let o = null, m, A, crown, ring, fish, mark, on = false; const uK = { value: new THREE.Vector4(.2, .3, 0, 0) }, U = { uT: GU.uT, uK };
+  const S = { mode: 'fly', u: 0, pos: V(), dir: V(0, 0, 1), vel: V(), hits: 0, fish: 0, look: null }, B = { ph: 0, amp: 1, ex: 1, f1: 0, f2: 0, tA: 0, tH: 0, legs: 1, beak: 0, tail: .6, hp: 0, hy: 0, roll: 0, sq: 1, cape: .2, wob: 0, spin: 0, cr: 0, crv: 0, fresh: true }, loose = { on: false, p: V(), v: V(), q: new THREE.Quaternion(), w: V(), t: 0 };
+  const MU = { uP: { value: V() }, uA: { value: V(1, 0, 0) }, uB: { value: V(0, 0, 1) }, uM: { value: new THREE.Vector4() } }, MK = { on: false };
+  const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), H = new THREE.Matrix4(), W = new THREE.Matrix4(), X = V(), Y = V(), Z = V(), f = V(0, 0, 1), up = V(0, 1, 0), a = V(), E = new THREE.Euler(), one = V(1, 1, 1), O = V(), UP = V(0, 1, 0);
+  function build() {
+    if (o) return; o = new THREE.Group(); o.name = 'gullking'; o.visible = false; root.add(o); const g = kingGeo(lo); A = {}; for (const k of ['aA', 'aB', 'aD', 'aE']) { const q = new THREE.InstancedBufferAttribute(new Float32Array(4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); A[k] = q; }
+    m = mesh(g, lit({ trip, key: 'gullking', side: THREE.DoubleSide, film: .30, stay: 2.2, uniforms: U, vp: 'attribute vec4 aA, aB, aD, aE; uniform float uT; uniform vec4 uK; varying float vAl;', bend: BEND2, fp: 'varying float vAl;', surf: SURF2, sss: 'vM.w*8.<4.5?vec3(1.35,1.5,1.65):vec3(0.)' }), { count: 1 }); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.add(m);
+    const kit = lit({ trip, key: 'kingkit', side: THREE.DoubleSide, film: .4 }); crown = mesh(crownGeo(lo), kit); ring = mesh(ringGeo(lo), kit); fish = mesh(sardineGeo(true), goldMaterial(trip)); for (const q of [crown, ring, fish]) { q.matrixAutoUpdate = false; o.add(q); }
+    // the shadow of what is coming: a ring that closes on a bird, tulip pink while he still thinks about it, solid when his mind is made up
+    mark = mesh(new THREE.PlaneGeometry(2, 2), fx({ trip, mode: 'mix', uniforms: MU, vp: 'uniform vec3 uP,uA,uB; uniform vec4 uM; varying vec2 vQ;', vertex: 'vQ=position.xy; w=uP+(uA*position.x+uB*position.y)*1.2; bias=.10;', fragment: /* glsl */`
+      float l=length(vQ), px=fwidth(l)*1.2+.002, k=uM.x, lk=uM.y; vec3 ink=vec3(.003,.005,.045), pk=mix(vec3(1.,.028,.11),vec3(.82,1.,.045),lk);
+      float R=mix(.98,.60,k), r=smoothstep(.045+px,.045,abs(l-R))*smoothstep(1.,.99,l); float base=smoothstep(.60+px,.60,l);
+      vec2 q=vec2(abs(vQ.x),vQ.y)*mix(1.25,1.0,k); float wing=smoothstep(.03,.0,abs(q.y-.16+.55*(q.x-.24)*(q.x-.24)*sign(q.x-.02)-.02)-.085*(1.-q.x/.56))*step(q.x,.56); float bod=smoothstep(.02,-.01,length(q*vec2(2.6,1.)-vec2(0.,-.02))-.30); float bird=max(wing,bod)*step(l,.58);
+      float al=max(base*(.34+.30*lk),max(r,bird*.95)); vec3 c=mix(ink,pk,max(r,smoothstep(.05+px,.05,abs(l-.60)))); c=mix(c,mix(pk,ink,lk*.0),bird*.0); al=max(al,smoothstep(.05+px,.05,abs(l-.60))*.95); al*=uM.w; o=vec4(c*al,al);` }), { cast: false, receive: false, order: 9 }); mark.visible = false; o.add(mark);
+  }
+  const headM = (out, pt, yw) => out.makeTranslation(NECK.x, NECK.y, NECK.z).multiply(H.makeRotationY(yw)).multiply(H.makeRotationX(pt)).multiply(H.makeTranslation(-NECK.x, -NECK.y, -NECK.z));
+  return { build, state: B, get object() { return o; }, get active() { return !!o && o.visible; }, get on() { return on; },
+    show(v) { if (v) build(); if (!o) return; on = !!v; o.visible = on; m.visible = on; if (v) { B.fresh = true; loose.on = false; } else MK.on = mark.visible = false; },
+    set(q) { for (const k in q) { const v = q[k]; if (v?.isVector3) (S[k]?.isVector3 ? S[k] : S[k] = V()).copy(v); else S[k] = v; } },
+    mark(q) { if (!o) return; MK.on = !!q; mark.visible = MK.on; if (!q) return; MU.uP.value.copy(q.pos).addScaledVector(q.normal || UP, .03); const n = q.normal || UP; Z.copy(q.dir || f).addScaledVector(n, -(q.dir || f).dot(n)).normalize(); MU.uB.value.copy(Z); MU.uA.value.crossVectors(n, Z).normalize(); MU.uM.value.set(sat(q.k), q.lock ? 1 : 0, GU.uT.value, q.a ?? 1); },
+    // the crown leaves the head for good
+    drop(v) { if (!o || loose.on) return; loose.on = true; loose.t = 0; loose.p.setFromMatrixPosition(crown.matrix); loose.q.setFromRotationMatrix(M.extractRotation(crown.matrix)); loose.v.copy(v); loose.w.set(3, 5, 7); },
+    update(dt, time) {
+      const md = S.mode, st = md === 'stuck', dv = md === 'dive', hit = md === 'hit', lv = md === 'leave', aim = md === 'aim' || md === 'lock', fr = B.fresh, K = SIZE; if (fr) { f.copy(S.dir); up.set(0, 1, 0); B.fresh = false; B.crv = B.cr = 0; } const k = (r, v) => fr ? 1 : 1 - Math.exp(-r * dt);
+      // which way he points: level and leaning back while he hovers, nose first in the dive, beak down in the deck
+      const pitch = st ? -76 * D : dv ? -lerp(12, 56, smooth(0, .4, S.u)) * D : md === 'lock' ? 30 * D : aim ? 26 * D : hit ? 0 : lv ? 14 * D : 20 * D; a.copy(S.dir).setY(0); if (a.lengthSq() < 1e-4) a.set(0, 0, 1); a.normalize(); if (st) { a.applyAxisAngle(UP, Math.sin(S.u * 9) * .10 * (1 + S.u * .5)); } a.multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch) + (st ? Math.sin(S.u * 17) * .05 : 0)).normalize(); if (st && S.u < dt * 1.5) f.copy(a); f.lerp(a, k(st ? 26 : dv ? 16 : 7)).normalize();
+      B.ph += dt * TAU * (st ? 2.6 : aim ? 2.35 : lv ? 2.7 : md === 'lock' ? 2.8 : 2.1); const c = Math.cos(B.ph + .18 * Math.sin(B.ph)), s = Math.sin(B.ph), dn = Math.max(0, s), us = Math.max(0, -s), amp = B.amp = lerp(B.amp, dv ? 0 : st ? .8 : 1, k(8));
+      const wob = st ? Math.exp(-S.u * 3.2) * Math.sin(S.u * 46) : 0, tug = st ? Math.max(0, Math.sin(S.u * 5.2)) : 0;
+      let ex = dv ? lerp(.55, .14, smooth(.05, .4, S.u)) : st ? .72 + .22 * Math.sin(time * 13) : lerp(1, .66, us * amp), f1 = (8 + amp * (42 * c + 6)) * D, f2 = (-6 + amp * 27 * Math.cos(B.ph - 1.25)) * D, tA = (4 + 10 * amp * (dn - us)) * D - (aim ? 14 * D : 0), tH = (5 + 22 * amp * (dn - us * 1.1)) * D, fl = .5 + amp * (dn * 1.3 - us * .8);
+      if (md === 'lock') { f1 = 58 * D; f2 = 16 * D; ex = 1; } if (dv) { f1 = 16 * D; f2 = -6 * D; tA = tH = 2 * D; fl = 0; } if (st) { f1 = (10 + 34 * Math.sin(time * 12.5) - 26 * tug) * D; f2 = (22 * Math.sin(time * 12.5 - 1)) * D; } if (hit) { f1 = (30 * Math.sin(time * 24) + 12) * D; f2 = 34 * D * Math.sin(time * 29); tH = 26 * D * Math.sin(time * 27); ex = .8; }
+      const q = st || hit ? 30 : 15; B.ex = lerp(B.ex, ex, k(q)); B.f1 = lerp(B.f1, f1, k(q)); B.f2 = lerp(B.f2, f2, k(q)); B.tA = lerp(B.tA, tA, k(q)); B.tH = lerp(B.tH, tH, k(q));
+      B.legs = lerp(B.legs, dv ? .05 : st ? 1 : S.fish ? .82 : .6, k(8)); B.beak = lerp(B.beak, S.cry > 0 || dv || hit ? 1 : st ? .15 : .06, k(18)); B.tail = lerp(B.tail, st ? .5 + .5 * tug : dv ? .1 : aim ? .95 : .55, k(9)); B.cape = lerp(B.cape, st ? 2.5 : dv ? .15 : hit ? 1.4 : aim ? .50 + .12 * c : lv ? .22 : .35, k(st ? 6 : 5)); uK.value.set(B.cape, dv ? .10 : st ? .12 : .26, 0, 0);
+      // squash on landing, stretch in the dive
+      B.sq = lerp(B.sq, dv ? 1.12 : 1, k(10)); const sq = B.sq * (1 + wob * .10), th = 1 / Math.sqrt(sq); B.spin = hit ? B.spin + dt * 13 : 0; B.roll = lerp(B.roll, st ? 0 : clamp(S.vel.dot(X) * -.05, -.6, .6), k(5));
+      // head: level, and always looking at the one with the ears
+      let yw = 0, pt = 0; X.crossVectors(UP, f).normalize(); if (S.look && !st) { a.copy(S.look).sub(S.pos); const L = a.length() || 1; a.divideScalar(L); yw = clamp(Math.atan2(a.dot(X), Math.max(.01, a.dot(f))), -.8, .8) * (dv ? 0 : 1); pt = clamp(Math.asin(clamp(f.y - a.y, -1, 1)), -.2, .95) * (dv ? .2 : 1); } if (st) { pt = -.16 + .20 * tug; yw = .25 * Math.sin(S.u * 9); } B.hy = lerp(B.hy, yw, k(9)); B.hp = lerp(B.hp, pt, k(9));
+      if (st) Z.copy(S.dir).setY(0).normalize().multiplyScalar(.97).addScaledVector(UP, .24); else Z.copy(UP); M.lookAt(f, O, Z); Q.setFromRotationMatrix(M); Q.multiply(Q2.setFromEuler(E.set(hit ? B.spin : 0, hit ? B.spin * .6 : 0, B.roll + wob * .3, 'YXZ'))); a.copy(S.pos); if (st) a.addScaledVector(f, -(.292 - .05 * tug) * K * sq); else if (aim) a.y -= .11 * c * K * .3; one.set(K * th, K * th, K * sq); M.compose(a, Q, one); m.setMatrixAt(0, M); m.instanceMatrix.needsUpdate = true; B.mid ||= V(); B.mid.copy(a);
+      A.aA.setXYZW(0, B.f1, B.f2, B.ex, .95); A.aB.setXYZW(0, B.tA, B.tH, fl, B.tail); A.aD.setXYZW(0, B.beak, B.legs, B.hp, B.hy); A.aE.setXYZW(0, st ? .3 + .3 * tug : aim ? -.35 : .02, .5, 0, st ? 1.5 * Math.sin(time * 21) : hit ? Math.sin(time * 26) : aim ? .18 * Math.sin(time * 5) : 0); for (const n in A) A[n].needsUpdate = true;
+      // the crown has a spring of its own: it lags, tips, and with every knock it sits a little worse
+      headM(W, B.hp, B.hy).premultiply(M); const want = [0, .30, -.52, .2][Math.min(3, S.hits)]; B.crv += ((want + wob * .5 + (aim ? .05 * c : 0) - B.cr) * 160 - B.crv * 11) * Math.min(dt, .03); B.cr += B.crv * Math.min(dt, .03);
+      if (loose.on) { loose.t += dt; loose.v.y -= 7.5 * dt; loose.p.addScaledVector(loose.v, dt); if (S.floor !== undefined && loose.p.y < S.floor + .05) { loose.p.y = S.floor + .05; if (loose.v.y < -1) { loose.v.y *= -.45; loose.v.x *= .6; loose.v.z *= .6; loose.w.multiplyScalar(.5); } else { loose.v.set(0, 0, 0); loose.w.multiplyScalar(Math.exp(-4 * dt)); } } loose.q.multiply(Q2.setFromEuler(E.set(loose.w.x * dt, loose.w.y * dt, loose.w.z * dt))); crown.matrix.compose(loose.p, loose.q, X.setScalar(K * 1.12)); }
+      else crown.matrix.copy(W).multiply(H.makeTranslation(B.cr * -.012, .0665 + .010 * Math.abs(B.cr), .214)).multiply(H.makeRotationFromEuler(E.set(-.14, 0, B.cr))).multiply(H.makeScale(1.12, 1.12, 1.12));
+      ring.visible = S.hits > 1; if (ring.visible) ring.matrix.copy(M).multiply(H.compose(X.set(0, .010, .135), Q2.setFromEuler(E.set(.22 + .1 * wob, 0, .3 + time * .0)), Y.set(1, 1, 1)));
+      fish.visible = !!S.fish; if (fish.visible) { const g = lerp(1.75, -.25, B.legs), y = -.115, z = .008; fish.matrix.copy(M).multiply(H.compose(X.set(0, -.045 + Math.cos(g) * y - Math.sin(g) * z - .006, -.045 + Math.sin(g) * y + Math.cos(g) * z), Q2.setFromEuler(E.set(.1 * Math.sin(time * 6), PI / 2, 0)), Y.setScalar(1.1))); }
+    } };
+}

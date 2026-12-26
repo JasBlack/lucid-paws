@@ -1,0 +1,22 @@
+// Zoom strip: torn catnip rubbed into the floor and rows of claw marks that all point the same way. A shiver of light runs along it.
+import * as THREE from 'three';
+import { V, fx, mesh, sat, damp } from './lib.js';
+import { GU } from './gad.js';
+export function createStrip(env) {
+  const list = []; let q = null, m = null, A, B, D; const CAP = 24, N = V(), X = V(), a = V(), dark = 1 - Math.min(1, env.world?.level?.env ?? 1);
+  const make = () => { const p = new THREE.PlaneGeometry(1, 1, 1, 8); q = new THREE.InstancedBufferGeometry(); q.setIndex(p.index); q.setAttribute('position', p.attributes.position); [A, B, D] = ['aA', 'aB', 'aD'].map(k => { const t = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); q.setAttribute(k, t); return t; });
+    m = mesh(q, fx({ trip: env.trip, mode: 'mix', uniforms: { uT: GU.uT, uDk: { value: dark } }, vp: 'attribute vec4 aA,aB,aD; uniform float uT,uDk; varying vec4 vQ; varying vec3 vN; varying float vH;', vertex: 'vec3 d=aB.xyz-aA.xyz; float L=length(d); d/=L; vec3 x=normalize(cross(d,vec3(0.,1.,0.))), n=cross(x,d); w=aA.xyz+d*(position.y+.5)*L+x*position.x*aA.w*1.35+n*.014; vQ=vec4(position.x*aA.w*1.35,(position.y+.5)*L,L,aA.w); vN=vec3(aB.w,aD.x,aD.y); vH=aD.x; bias=.07;',
+      fragment: /* glsl */`float y=vQ.y, x=vQ.x, L=vQ.z, W=vQ.w; float seed=vN.x, hot=vH; float ends=smoothstep(0.,.22,y)*smoothstep(L,L-.22,y); float ed=smoothstep(W*.62,W*.36,abs(x)+.10*(crN(vec3(x*5.,y*5.,seed))-.5)); float px=fwidth(y);
+        // the stain: ground catnip
+        float n=crN(vec3(x*9.,y*6.,seed*7.)), n2=crN(vec3(x*34.,y*30.,seed*3.)); float stain=ends*ed*(.90+.20*n)*(.75+.35*n2); vec3 green=mix(vec3(.003,.012,.12),vec3(.006,.035,.42),n2);
+        // chevrons of four claws each, open strokes that taper
+        float cell=.56; float yy=y+abs(x)*.95; float r=floor(yy/cell), f=fract(yy/cell); float claws=0.; for(int i=0;i<4;i++){ float o=.12+float(i)*.165; float j=(crH(vec3(r,float(i),seed*31.+step(0.,x)))-.5)*.05; float len=W*(.46-.045*abs(float(i)-1.6)); float t=smoothstep(len,len*.25,abs(x))*smoothstep(.012,.05,abs(x)); float wd=.046*t+.006; float s=abs(f-o-j-.03*sin(abs(x)*19.+float(i)))*cell; float ww=max(wd*.5,px*.8); claws=max(claws,smoothstep(ww,ww*.35,s)*t*min(1.,wd*.5/ww+.35)); } claws*=ends*smoothstep(W*.52,W*.44,abs(x));
+        // torn leaves lying about
+        float leaf=0., lv=0.; for(int k=0;k<2;k++){ vec2 g=vec2(x,y)*(7.+4.*float(k))+float(k)*3.7; vec2 c=floor(g), h=vec2(crH(vec3(c,seed+float(k))),crH(vec3(c,seed+5.))); if(h.x>.66-.25*smoothstep(W*.2,W*.5,abs(x))){ vec2 q=fract(g)-.5-(h-.5)*.35; float a=h.y*6.28; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q; float l=length(q*vec2(1.,2.3))-.30+.05*sin(atan(q.y,q.x)*9.); float s=smoothstep(.03,-.03,l); leaf=max(leaf,s); lv=mix(lv,.5+h.x*.6-smoothstep(.03,.0,abs(q.y))*.35,s); } } leaf*=ends*smoothstep(W*.72,W*.5,abs(x));
+        float run=fract(y/2.2-uT*(1.1+1.6*hot)); float sh=exp(-pow((run-.5)*7.,2.)); float br=.55+.45*uDk;
+        vec3 c=green*(1.-.45*uDk); float al=stain*.92; vec3 lc=mix(vec3(.012,.50,.48),vec3(.03,.85,.80),lv); c=mix(c,lc*(1.-.5*uDk),leaf); al=max(al,leaf*.95); vec3 cl=mix(vec3(.80,1.,.06),vec3(.95,1.,.55),sh); c=mix(c,cl*(.85+1.5*sh+1.6*hot)*br*1.1,claws); al=max(al,claws*.96);
+        vec3 gl=mix(vec3(.60,1.,.08),tripRainbow(y*.25-uT*.3),max(hot*.6,tripL*.6))*(sh*(.16+.75*claws+.25*leaf)+hot*.30*(.4+n))*ends*ed; float fade=smoothstep(46.,38.,length(vec3(vN.z)))*1.; float tk=smoothstep(.1,.6,tripL); al=mix(al,max(al,stain*1.6),tk); al=min(al,1.); c=mix(c,mix(vec3(.004,.02,.03),vec3(1.5,1.9,.2),claws),tk); o=vec4(c*al+gl*(1.+.25*uDk+tk),al);` }), { cast: false, receive: false, order: 3 }); m.name = 'strip'; env.group.add(m); };
+  return { list, get active() { return list.length > 0; }, clear() { list.length = 0; if (m) m.visible = false; },
+    add(p0, p1, w = 1) { if (!q) make(); const h = { a: V().copy(p0), b: V().copy(p1), w, hot: 0, k: 0, seed: list.length * .37 + .1, set(o) { if (o.hot !== undefined) h.hot = sat(o.hot); } }; list.push(h); return h; },
+    update(dt, time, ctx) { let n = 0; const cam = ctx.camera?.position; for (const h of list) { h.k = damp(h.k, h.hot, h.hot > h.k ? 20 : 2.5, dt); a.copy(h.a).lerp(h.b, .5); const d = cam ? cam.distanceTo(a) : 5; if (d > 45 || n >= CAP) continue; A.setXYZW(n, h.a.x, h.a.y, h.a.z, h.w); B.setXYZW(n, h.b.x, h.b.y, h.b.z, h.seed); D.setXYZW(n, h.k, 0, 0, 0); n++; } q.instanceCount = n; m.visible = n > 0; if (n) A.needsUpdate = B.needsUpdate = D.needsUpdate = true; } };
+}

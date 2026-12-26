@@ -1,0 +1,4 @@
+// node tools/dev/routes.mjs: writes server/routes.js, a point every two seconds along the recorded clean run of each level. Run it again when a track changes
+import fs from 'fs'; import * as THREE from 'three'; import { Track } from '../../js/play/track.js'; const url = new URL('../../', import.meta.url);
+const ids = fs.readdirSync(new URL('js/play/tracks/', url)).map(f => f.replace('.js', '')).filter(f => !/^endless/.test(f)), out = {}; for (const id of ids) { const T = new Track((await import(new URL(`js/play/tracks/${id}.js`, url))).default), n = Math.round(T.len / 2), v = new THREE.Vector3(); out[id] = { len: +T.len.toFixed(1), p: Array.from({ length: n + 1 }, (_, i) => T.pos(T.len * i / n, v).toArray().map(x => Math.round(x * 10) / 10)) }; }
+fs.writeFileSync(new URL('server/routes.js', url), `// written by tools/dev/routes.mjs. The way through each level, a point every two seconds\nexport const ROUTES = ${JSON.stringify(out)};\n`);

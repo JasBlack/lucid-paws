@@ -1,0 +1,19 @@
+// plays the course start to finish with the real controller, no respawns unless stuck. window.__from/__to: hop index range
+game.start(); const P=game.player,V3=P.P.constructor,W=game.world,log=[]; const skip=/broken ridge|attic|AC right|over the lip right|tightrope|wall-run gap/;
+const H=W.course.hops.map((h,i)=>({...h,i})).filter(h=>!skip.test(h.name)).slice(window.__from||0,window.__to||999); let assists=0,walkFail=0,T=0,deaths=0;
+const face=q=>{game.cam.yaw=Math.atan2(-(q.x-P.P.x),-(q.z-P.P.z))}; const flat=q=>Math.hypot(P.P.x-q.x,P.P.z-q.z);
+const st=(k)=>{run(1/60,{y:-1,...k});T+=1/60; game.G.lives=7;};
+if(window.__from){let c=-1,b=1e9;W.checkpoints.forEach((k,i)=>{const d=k.pos.distanceTo(H[0].a);if(d<b&&k.pos.z>=H[0].a.z-1){b=d;c=i}});game.G.cp=Math.max(0,c);P.spawn(H[0].a.clone(),0)}
+const walkTo=(q,sec)=>{let t=0,last=9e9,stall=0;while(flat(q)>.35&&t<sec){face(q);const d=flat(q);if(d>last-.004)stall++;else stall=0;last=d;st({sprint:d>2.5,jumpHit:stall===25,jump:stall>=25&&stall<34});if(stall>60)stall=0;t+=1/60;if(P.P.y<q.y-2.5)return false}return flat(q)<=.45&&Math.abs(P.P.y-q.y)<.8};
+for(const h of H){const dir=h.b.clone().sub(h.a).setY(0),D=dir.length();dir.normalize();let ok=false,n=0;
+ if(!walkTo(h.a,6+flat(h.a))){log.push('walk to '+h.name+' stuck '+P.P.toArray().map(v=>v.toFixed(1))+' want '+h.a.toArray().map(v=>v.toFixed(1)));walkFail++;P.spawn(h.a.clone(),0)}
+ for(const [ru,hold,sp] of [[1.6,.05,/run|sprint|climb/.test(h.kind)],[1,.05,false],[2.6,.2,true],[.5,.4,false],[0,.5,false]]){n++;const s=h.a.clone().addScaledVector(dir,-ru),g=game.col.ray(new V3(s.x,s.y+.5,s.z),new V3(0,-1,0),1.1);
+  if(n>1)P.spawn(h.a.clone(),0); if(g&&ru>0){let t=0;while(flat(s)>.3&&t<2){face(s);st({});t+=1/60}}
+  let walk=/^walk|balance/.test(h.kind),jumped=walk,hh=0,t=0;const TT=walk?1.5+D/.9:3.2;
+  while(t<TT){if(h.kind==='walkarc'){const c=W.course.tower.c,rx=P.P.x-c.x,rz=P.P.z-c.z,s2=Math.sign(rx*(h.b.z-c.z)-rz*(h.b.x-c.x));game.cam.yaw=Math.atan2(rz*s2,-rx*s2)}else if(flat(h.b)>.25)face(h.b);
+   const k={sprint:sp&&!walk};if(!jumped&&P.P.clone().sub(h.a).dot(dir)>=-.05){jumped=true;hh=hold;k.jumpHit=true}if(hh>0){k.jump=true;hh-=1/60}st(k);t+=1/60;
+   if(flat(h.b)<.75&&Math.abs(P.P.y-h.b.y)<.35&&(P.mode!=='air'||P.v.y>2)){ok=true;break}if(P.P.y<Math.min(h.a.y,h.b.y)-2.5)break}
+  if(ok)break}
+ if(!ok){log.push('FAIL '+h.name);P.spawn(h.b.clone(),0)}else if(n>1){assists++;log.push('try'+n+' '+h.name)}}
+if(H[H.length-1].i===W.course.hops.length-1){walkTo(W.checkpoints[W.checkpoints.length-1].pos,6)}
+return [`hops ${H.length} (${H[0].name} .. ${H[H.length-1].name}) sim ${T.toFixed(0)}s cp ${game.G.cp}/${W.checkpoints.length-1} over ${game.G.over} fish ${game.G.fish} class ${document.body.className} walkFails ${walkFail} retries ${assists}`,...log]

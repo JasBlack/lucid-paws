@@ -1,0 +1,13 @@
+game.start();const P=game.player,out={};const put=(x,y,z,yaw=0)=>{P.spawn(new P.P.constructor(x,y,z),yaw);game.snapCam();run(.1)};
+const apex=(f)=>{let m=-9,y0=P.P.y;f(()=>m=Math.max(m,P.P.y));return +(m-y0).toFixed(2)};
+put(0,0,0);out.tapStill=apex(c=>{run(.05,{jump:true,jumpHit:true},c);run(1.2,{},c)});
+put(0,0,0);out.chargedStill=apex(c=>{run(.5,{jump:true,jumpHit:true},c);run(1.5,{},c)});
+put(-4,0,1,0);run(.7,{y:-1,sprint:true});out.sprint=+P.v.length().toFixed(2);out.runTap=apex(c=>{run(.05,{y:-1,sprint:true,jump:true,jumpHit:true},c);run(.9,{y:-1,sprint:true},c)});
+put(-4,0,1,0);run(.7,{y:-1,sprint:true});let z0=P.P.z,z1=null;out.runHeld=apex(c=>{run(.3,{y:-1,sprint:true,jump:true,jumpHit:true},c);run(1.0,{y:-1,sprint:true},()=>{c();if(P.mode==='ground'&&z1===null)z1=P.P.z})});out.runHeldDist=z1&&+(z0-z1).toFixed(2);
+put(0,0,-10.5);run(3,{y:-1,sprint:true});out.climb16=[P.mode,+P.P.y.toFixed(2),+P.P.z.toFixed(2)];
+put(4.5,.0,-10,0);run(.2);out.gap=(()=>{put(4.5,0,-12,0);run(.75,{y:-1,sprint:true});run(.25,{y:-1,sprint:true,jump:true,jumpHit:true});run(1.2,{y:-1,sprint:true});return[P.mode,+P.P.y.toFixed(2),+P.P.z.toFixed(2)]})();
+put(3,0,-17,0);out.rope=(()=>{put(3,0,-16.6,0);run(.05,{jump:true,jumpHit:true,y:-1});run(.4,{y:-1,jump:true});const a=[];for(let i=0;i<8;i++){run(.3,{y:-1});a.push(P.mode+' '+P.P.y.toFixed(2)+' '+P.P.z.toFixed(2))}return a})();
+put(-2,0,-2.4,0);run(.02,{standHit:true});run(.8);out.up=[+P.upright.toFixed(2),+game.rig.up.toFixed(2),+game.rig.T.head.p.y.toFixed(3),'mouth->nip '+game.rig.T.head.p.distanceTo(game.world.catnip[0].pos).toFixed(2)];run(1,{y:-1});run(1.8);out.nip=[P.eat.toFixed(2),game.G.tripT.toFixed(1),+P.trip.toFixed(2)];
+put(3,.8,-2.5,0);const pr=game.props.b.map(b=>b.x.clone());run(1.2,{y:-1});out.props=game.props.b.map((b,i)=>b.x.distanceTo(pr[i]).toFixed(2)+' y'+b.x.y.toFixed(2)+(b.sleep>=1?'z':''));run(2);out.propsRest=game.props.b.map(b=>'y'+b.x.y.toFixed(2)+(b.sleep>=1?'z':''));
+put(3.5,0,-30,0);P.spawn(new P.P.constructor(0,2.2,-32),0);P.mode='air';out.bounce=apex(c=>{run(.3);});let mx=0;run(1.2,{},()=>mx=Math.max(mx,P.P.y));out.bounceTop=+mx.toFixed(2);
+put(0,0,-35.5,0);const lv=game.G.lives;run(2.2,{y:-1});out.fall=[lv,game.G.lives,P.mode];console.warn(JSON.stringify(out,null,1));return 1

@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+// close look at the trip's cat heads: ?view=close|low|giant&t=seconds
+import * as THREE from 'three'; import { createHeads, headGeometry } from '/js/fx/heads.js'; import { createPaletteDrift } from '/js/fx/palette.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); document.body.append(r.domElement); r.toneMapping = THREE.AgXToneMapping;
+r.debug.onShaderError = (gl, p, v, f) => { console.error('SHADER', gl.getShaderInfoLog(v), gl.getShaderInfoLog(f), gl.getProgramInfoLog(p)); };
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3b2a4a); const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 17), W / H, .1, 500), pal = createPaletteDrift(); pal.update(0); const V = (x) => ({ value: x });
+const t = +(q.get('t') || 4), u = { tripL: V(1), tripT: V(t), tripMotion: V(1), tripCat: V(new THREE.Vector3()), tripSun: V(new THREE.Vector3(.7, .3, -.6).normalize()), tripPal: V(pal.value), tripPulse: V(Array.from({ length: 6 }, () => new THREE.Vector4())), tripPulseAge: V(new Array(6).fill(100)), tripScene: V(new THREE.Vector4(0, 1, 0, 0)), tripBeat: V(t * .9), tripPeak: V(0) };
+const h = createHeads({ scene, uniforms: u, quality: q.get('q') || 'high' }); h.update(0, cam);
+// a line-up straight in front of the lens: reuse the giants' path by hand-placing instances through a flat test shader
+h.group.visible = false; const v = h.material.vertexShader; const m = h.material.clone(); Object.assign(m.uniforms, u); for (const k of ['uRing', 'uAxisO', 'uAxisD', 'uAmt', 'uPeak', 'uEye']) m.uniforms[k] = h.material.uniforms[k];
+const giant = q.get('view') === 'giant'; m.vertexShader = v.replace('  // keep the play readable', `  c=vec3((aI.w-1.5)*1.75,-.1,0.); S=1.; pulse=bump(B-aI.w*.27); hue=aI.w*.23+.02; melt=${giant ? '1.' : '0.'}; roll=(aI.w-1.5)*.08;\n  // keep`).replace('S*=free;', '').replace('vec3 look=normalize(', 'vec3 look=normalize(vec3((aI.w-1.5)*4.6,.4,9.)+0.*');
+m.fragmentShader = h.material.fragmentShader.replace(/}\s*$/, ' vec3 x=gl_FragColor.rgb*1.1; x=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14); gl_FragColor=vec4(pow(clamp(x,0.,1.),vec3(1./2.2)),1.); }');
+const g = headGeometry(+(q.get('d') || 8), true), n = 4; g.instanceCount = n; g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 0, 0, 0, .25, 1, 0, 0, .5, 2, 0, 0, .75, 3]), 4)); g.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array([.1, .5, .3, .2, .7, .2, .9, .4, .4, .8, .6, .55, .2, .3, .1, .9]), 4));
+const o = new THREE.Mesh(g, m); o.frustumCulled = false; scene.add(o); cam.position.set(0, .35, 8.4); cam.lookAt(0, giant ? -.35 : 0, 0); cam.updateMatrixWorld(); h.material.uniforms.uEye.value.copy(cam.position); u.tripCat.value.set(0, -.5, 9); u.tripL.value = 1;
+r.render(scene, cam); window.info = { tris: g.index.count / 3 }; window.ready = 1;
+</script>

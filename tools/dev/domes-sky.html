@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
+<script type=module>
+import * as THREE from 'three'; const q = new URLSearchParams(location.search), L = await import('../../js/world/levels/domes-look.js'), H = q.get('fs') === 'SKY_FOG' ? await import('../../js/world/levels/harbour-look.js') : L;
+const r = new THREE.WebGLRenderer({ preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement); const s = new THREE.Scene(), sun = new THREE.Vector3(...q.get('sun').split(',').map(Number)).normalize();
+// four views of 90 degrees next to each other, tone mapped roughly like the game
+s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { sun: { value: sun }, STEPS: { value: 26 } }, vertexShader: 'out vec2 vUv; void main(){ vUv=vec2(uv.x,sqrt(max(uv.y*.66,0.))); gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: H[q.get('fs')].replace('in vec2 vUv;', 'in vec2 vUv;').replace('vec3 d=dirOf(vUv)', 'vec3 d=dirOf(vec2(vUv.x,vUv.y))').replace(/\}\s*$/, ' o.rgb=pow(1.-exp(-o.rgb*1.1),vec3(1./2.2)); }') }))); r.render(s, new THREE.Camera()); window.ready = 1;
+</script>

@@ -1,0 +1,12 @@
+// node audit.mjs [level] [episodes] [seed] : drives the cat at random over the course and counts frames where paws hang in the air or the body is inside something
+import { makeSim, V, rnd, srand } from './sim.mjs';
+const [, , level = 'golden', eps = '150', sd = '1'] = process.argv; const S = await makeSim(level); srand(+sd); const H = S.course.hops, P = S.P;
+const c = { frames: 0, ground: 0, float: 0, body: 0, legs: 0, tail: 0, idle: 0, idleFloat: 0 }, worst = [], modes = {}; const t0 = Date.now();
+for (let e = 0; e < +eps; e++) { const h = H[Math.floor(rnd() * H.length)], g = S.col.ray(V(h.a.x, h.a.y + .3, h.a.z), V(0, -1, 0), 1); if (!g) continue; P.spawn(g.point, rnd() * 6.28); let a = rnd() * 6.28, k = 1, sp = false, t = 0, jh = 0, y0 = P.P.y;
+  for (let i = 0; i < 480; i++) { if ((t -= 1 / 60) < 0) { t = .3 + rnd() * 1.4; a += (rnd() - .5) * 4; k = rnd() < .33 ? 0 : rnd() < .4 ? .4 : 1; sp = rnd() < .35; if (rnd() < .22) jh = .05 + rnd() * .4; }
+    const hit = jh > 0 && !S.j; S.j = jh > 0; jh -= 1 / 60; S.step({ wish: V(-Math.sin(a) * k, 0, -Math.cos(a) * k), sprint: sp, jump: S.j, jumpHit: hit }); if (P.P.y < y0 - 9) break;
+    const r = S.audit(), idle = P.mode === 'ground' && P.speed < .05; c.frames++; modes[P.mode] = (modes[P.mode] || 0) + 1; if (P.mode === 'ground') c.ground++; if (r.float) c.float++; if (idle) { c.idle++; if (r.float) c.idleFloat++; } if (r.body > .02) { c.body++; c['body_' + P.mode] = (c['body_' + P.mode] || 0) + 1; } if (r.legs > .03) c.legs++; if (r.tail > .03) c.tail++;
+    const w = r.body * 3 + r.float * .02 + r.gap * .3; if (w > .1 && worst.length < 4000) worst.push([w, e, i, P.mode, P.P.toArray().map(v => +v.toFixed(2)).join(','), P.yaw.toFixed(2), r.body.toFixed(3), r.float]); } }
+const pc = (a, b) => (100 * a / Math.max(1, b)).toFixed(2) + '%'; console.log(`${level}: ${c.frames} frames in ${((Date.now() - t0) / 1e3).toFixed(0)}s  modes ${JSON.stringify(modes)}`);
+console.log(`paws in the air: ${pc(c.float, c.ground)} of ground frames, ${pc(c.idleFloat, c.idle)} while standing still | body inside things: ${pc(c.body, c.frames)} | legs: ${pc(c.legs, c.frames)} | tail: ${pc(c.tail, c.frames)}`, Object.entries(c).filter(([k]) => k.startsWith('body_')).map(([k, v]) => k.slice(5) + ':' + v).join(' '));
+if (process.argv.includes('-v')) { const seen = new Set(); for (const w of worst.sort((a, b) => b[0] - a[0])) { if (seen.has(w[1])) continue; seen.add(w[1]); console.log(w.slice(3).join('  ')); if (seen.size > 9) break; } }
