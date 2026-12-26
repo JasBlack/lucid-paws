@@ -48,5 +48,5 @@ export const SHOTS = [
     fly(c, t, g, { V }) { const [f, r] = g.V0, b = g.B.clone().addScaledVector(r, .18); c.position.copy(b).addScaledVector(f, -1.75 + t * .03).addScaledVector(r, -.35).add(V(0, .42, 0)); c.lookAt(b.addScaledVector(r, -.62).add(V(0, .46, 0))); if (c.fov !== 44) { c.fov = 44; c.updateProjectionMatrix(); } },
     say: [{ end: 'Play free in your browser', url: 'lucidpaws.jas.black', at: .1, hold: 1 }] },
 ];
-// what the band does: how many layers play (mult 2 to 9), between these seconds of the film
-export const MUSIC = [{ t: 0, to: 3, mult: 4 }, { t: 3, to: 8, mult: 6, total: 1500 }, { t: 8, to: 24, mult: 6, total: 2500 }, { t: 24, to: 30, mult: 6 }, { t: 30, to: 53, mult: 9, total: 5000 }, { t: 53, to: 60, mult: 6 }];
+// what the band plays, between these seconds of the film: parts of the score FILM in js/fx/music.js. Every part starts on its own first beat
+export const MUSIC = [{ t: 0, to: 8, part: 'hello' }, { t: 8, to: 24, part: 'play' }, { t: 24, to: 30, part: 'dream' }, { t: 30, to: 49, part: 'tour' }, { t: 49, to: 53, part: 'cats' }, { t: 53, to: 60, part: 'end' }];
