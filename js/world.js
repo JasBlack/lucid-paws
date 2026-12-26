@@ -14,6 +14,7 @@ import { softSun } from './world/softsun.js';
 import { gfx } from './gfx.js';
 import { createBirds } from './world/birds.js';
 import { createStatue } from './world/statue.js';
+import { createLandmark } from './world/landmarks.js';
 import { createReflect, mirrorFP, mirrorTail } from './world/reflect.js';
 const V = THREE.Vector3, tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -87,6 +88,7 @@ export async function createWorld({ scene, renderer, trip, quality = 'high', lev
     for (const k of groups) { const s = section('trip', tc), cen = []; for (const [t, i] of k.items) { const P = new Pen(s, new THREE.Matrix4().makeRotationY(t.yaw).setPosition(t.pos), 50 + i), v0 = s.vis.verts; tripPlatform(P, t); for (let q = v0; q < s.vis.verts; q++) cen.push(t.pos.x, t.pos.y - 0.2, t.pos.z, (i % 7) / 7); } const g = s.vis.build(); g.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(cen), 4)); const o = mesh(g, tripMat, true); tG.add(o); tset.push(o); } }
   const cloths = createCloths(course.cloths, M, quality), birds = createBirds(course.birds, M, quality); root.add(cloths.group, birds.group);
   const statue = lv.statue ? createStatue({ renderer, scene, trip, sky, catnip: course.catnip, quality, spots: lv.statue }) : null; if (statue) root.add(statue.group), setTimeout(() => statue.load().catch(e => console.warn('statue', e)), 3000);
+  const landmark = createLandmark({ id: lv.id, trip, quality }); if (landmark) root.add(landmark.group);
   onProgress(0.84); await tick();
 
   // ---------- baked helpers: height field for AO, static sun shadows ----------
@@ -120,7 +122,7 @@ export async function createWorld({ scene, renderer, trip, quality = 'high', lev
   const world = {
     U, spawn: course.spawn, SURF, collider: col.geometry, triSurface: col.surf, tripCollider: tcol.geometry, tripTriSurface: tcol.surf, ropes: course.ropes, bars: course.bars || [], movers, checkpoints: course.checkpoints, catnip,
     cloths: cloths.items, offRoute(p) { for (const o of course.roofs) { tmp.copy(p).applyMatrix4(o.i); if (Math.abs(tmp.x) < o.w / 2 + 0.4 && Math.abs(tmp.z) < o.d / 2 + 0.4) return true; } return false; },
-    fish, goal: course.goal, props, sun, sunDir, envMap: sky.env, group: root, course, materials: M, U, statue, level: lv, section: oneSec, sky, reflect,
+    fish, goal: course.goal, props, sun, sunDir, envMap: sky.env, group: root, course, materials: M, U, statue, landmark, level: lv, section: oneSec, sky, reflect,
     get killY() { return lv.killY ? lv.killY(last) : ground(last.x, last.z) + 2; },
     update(dt, time, { cat, vel, trip: tr = 0, camera, clock = time } = {}) {
       for (const m of movers) { m.at(clock, m.object.position, m.object.quaternion); m.upd?.(dt, clock); }
@@ -135,7 +137,7 @@ export async function createWorld({ scene, renderer, trip, quality = 'high', lev
       if (tripT > 0.97 || cityHid) { const h = tripT > 0.97; cityHid = h; for (const o of cityG.children) { const s = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); o.visible = !h || s.center.distanceTo(eye) - s.radius < 125; } }   // that far out everything has dissolved into the sky (fx/post.js)
       if (tG.visible) for (const o of tset) { o.castShadow = tripT > 0.9; o.visible = o.geometry.boundingSphere.center.distanceTo(eye) < 90 + o.geometry.boundingSphere.radius; }
       for (const f of ferries) { const L2 = f.a.distanceTo(f.b), t = ((time * f.sp / L2 + f.ph) % 1 + 1) % 1; f.f.position.lerpVectors(f.a, f.b, t); f.f.position.y = 0.15 * Math.sin(time * 0.7 + f.ph * 9); f.f.rotation.set(0, Math.atan2(-(f.b.x - f.a.x), -(f.b.z - f.a.z)), 0.012 * Math.sin(time * 0.6 + f.ph * 5)); }
-      cloths.update(dt, time, cat, eye, lo ? 14 : 26); birds.update(dt, time, cat, eye, camera); statue?.update(dt, time, cat, tripT); extra?.update?.(dt, time, { cat, vel, trip: tripT, camera }); if (camera) sky.dome.position.copy(camera.position);
+      cloths.update(dt, time, cat, eye, lo ? 14 : 26); birds.update(dt, time, cat, eye, camera); statue?.update(dt, time, cat, tripT); landmark?.update(time); extra?.update?.(dt, time, { cat, vel, trip: tripT, camera }); if (camera) sky.dome.position.copy(camera.position);
     },
   };
   const extra = lv.extra?.({ world, root, M, trip, course, quality, scene, renderer, sky, mesh }); world.extra = extra;

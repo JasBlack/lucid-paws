@@ -1,6 +1,7 @@
 // Galata at Dusk: plum in the shade instead of dead blue, and the tower lit up as the one place to go.
 import * as THREE from 'three';
 import { L, Pen, v3, catenary } from '../util.js';
+import { cloudSea } from './cloudsea.js';
 const PI = Math.PI, N = { ou: 0, ov: 0, dirt: 0.2 }, LIT = { ou: 0, ov: 0, dirt: 0, bevel: 0 }, f = v => v.toFixed(3);
 const PINK = 0xff5f8d, LE = 0xeaff3b, TQ = 0x1fd6d2, CO = 0x1233d6, INK = 0x0a0f3c, W = 0xffffff, TU = 0xff2f5e;
 // roofs nobody runs on: x, z, height, turn (yaw) of a lit skylight. All flat spots, off the line
@@ -28,5 +29,6 @@ export function look(c) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere();
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; varying vec3 vN, vV; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vN=mat3(modelMatrix)*normal; vV=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying vec2 vU; varying vec3 vN, vV; void main(){ float f=abs(dot(normalize(vN),normalize(vV))), a=pow(f,2.2)*pow(1.-vU.x,1.6)*smoothstep(0.,.03,vU.x)*smoothstep(1.5,12.,length(vV)); gl_FragColor=vec4(mix(vec3(1.,.40,.62),vec3(.55,1.,.80),vU.y)*a*.42,1.); }' }); m.userData.noTrip = true;
   const beam = new THREE.Mesh(g, m); beam.position.set(T.c.x, by + 6.4, T.c.z); beam.renderOrder = 7; beam.name = 'tower-beams'; beam.raycast = () => { }; root.add(beam);
-  return { update(dt, t) { beam.rotation.y = 0.6 + t * 0.10; } };
+  const sea = cloudSea(root, M, { x: 84, z: -165, sun: world.sunDir, quality: c.quality });
+  return { update(dt, t) { beam.rotation.y = 0.6 + t * 0.10; sea.update(t); } };
 }

@@ -1,6 +1,7 @@
 // A challenge you can paste in a chat: level, time and cat packed in a short code, with a check letter so a typo is noticed.
 const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', B = A.length;
-const order = L => [...L].sort((a, b) => (a.late || 0) - (b.late || 0));
+// the order the codes count in. It never changes, whatever the order of play
+const FIXED = ['golden', 'domes', 'market', 'harbour', 'night', 'snow', 'tram', 'balloons', 'dream', 'bigred', 'tower'], order = L => FIXED.map(id => L.find(l => l.id === id)).filter(Boolean);
 export function pack(levels, cats, { level, t, cat }) { levels = order(levels);
   let v = Math.min(99999, Math.round(t * 100)) * 128 + Math.max(0, levels.findIndex(l => l.id === level)) * 8 + Math.max(0, cats.findIndex(c => c.id === cat)), s = '', c = 7; v = v ^ 0x5a5a5;
   for (let i = 0; i < 5; i++) { const d = v % B; c = (c * 5 + d) % B; s = A[d] + s; v = Math.floor(v / B); } return 'MEOW-' + s + A[c];
