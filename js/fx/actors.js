@@ -22,7 +22,7 @@ const KINDS = {
       float bl=1.-pow(max(0.,sin(t*.42+vH*60.)),40.), top=vL.y-(.60*bl-.35*vL.x*vL.x), lo=-vL.y-(.66*bl+.0*vL.x), lid=max(top,lo); float cov=max(smoothstep(-w,w,lid),1.-smoothstep(-.12,.05,vL.z)); vec3 lc=tripRainbow(vH+.5+.25*vL.y)*(.35+.75*up); float ri=oTri(length(vL.xy)*4.-t*.25+vL.z); lc=mix(lc,tripPal[3]*.9,smoothstep(.80,.95,ri)*.7); col=mix(col,lc,cov); col=mix(col,tripPal[0]*.15,smoothstep(.05+w,.02,abs(lid))*fr_); gloss=1.-.6*cov; }` },
   carpets: { n: [7, 11, 15], free: 0, geo: q => build(...grid(q ? 6 : 3, q ? 84 : 44, (u, v) => [u - .5, 0, v, 0, 1, 0, u, v])), flat: 1,
     ribbon: `vec2 A=tripAxis.xy, B=vec2(-A.y,A.x); float side=mod(aR.x*96.-dot(tripCat.xz,B)+48.,96.)-48., sg=aI.y<.5?1.:-1.; side+=sign(side+.01)*7.; float LEN_=mix(22.,46.,aR.w), al0=mod(aR.z*190.+t*sg*mix(3.,6.5,aR.y)-dot(tripCat.xz,A)+95.,190.)-95., s=al0+(position.z-.5)*LEN_; float k=s*.17-t*1.35*sg+aR.w*20.;
-      float wd=mix(2.2,4.6,aR.y)*smoothstep(95.,70.,abs(s)); float roll=.55*sin(s*.075-t*.55+aR.w*9.); vec3 c0=tripCat+vec3(0.,6.+15.*aR.y+1.9*sin(k)+1.1*sin(k*.43+1.),0.); c0.xz+=A*s+B*(side+5.5*sin(s*.052-t*.34+aR.x*17.)); vec3 X_=vec3(B.x*cos(roll),sin(roll),B.y*cos(roll)); vec3 w0=c0+X_*position.x*wd; hue=aR.w; vU=vec3(aU.x,position.z*LEN_/wd,sg); vS_=sin(k);`,
+      float wd=uAmt*mix(2.2,4.6,aR.y)*smoothstep(95.,70.,abs(s)); float roll=.55*sin(s*.075-t*.55+aR.w*9.); vec3 c0=tripCat+vec3(0.,6.+15.*aR.y+1.9*sin(k)+1.1*sin(k*.43+1.),0.); c0.xz+=A*s+B*(side+5.5*sin(s*.052-t*.34+aR.x*17.)); vec3 X_=vec3(B.x*cos(roll),sin(roll),B.y*cos(roll)); vec3 w0=c0+X_*position.x*wd; hue=aR.w; vU=vec3(aU.x,position.z*LEN_/wd,sg); vS_=sin(k);`,
     skin: `{ float x=vU.x, v=vU.y, ed=min(x,1.-x), en=min(v,20.); vec2 fw=fwidth(vU.xy); float wf=clamp(fw.y*1.6,.004,.5); float q=(floor(x*18.)+.5)/18.; q=mix(q,x,smoothstep(.02,.07,fw.x)); float zz=abs(q-.5)*2., f=v*1.0+zz*.5, i=floor(f*2.), cell=mod(i,4.), g=fract(f*2.); col=cell<.5?tripPal[1]:cell<1.5?tripPal[2]:cell<2.5?tripRainbow(vH+.3):tripPal[0]; col=mix(col,tripPal[3],smoothstep(wf*2.,-wf*2.,abs(g-.5)-.10)); float dm=abs(fract(v*.5)-.5)*1.5+zz*.8;
       col=mix(col,tripPal[4],smoothstep(wf,-wf,dm-.44)); col=mix(col,tripPal[0],smoothstep(wf,-wf,dm-.30)); col=mix(col,tripPal[1],smoothstep(wf,-wf,dm-.17)); col=mix(col,tripPal[4],smoothstep(.115,.105,ed)); col=mix(col,tripPal[0]*.4,smoothstep(.075,.065,ed)); col=mix(col,tripPal[3],smoothstep(.03,.02,ed)); col*=(.62+.45*up)*(1.+.16*vS_); gloss=.15; }` },
   birds: { n: [70, 150, 210], free: 1, geo: () => { const [V, I] = grid(10, 2, (u, v) => { const x = u * 2 - 1; return [x, 0, v - .5, 0, 1, 0, u, v, 0]; }); return build(V, I); }, flat: 1,
@@ -51,14 +51,14 @@ const KINDS = {
 };
 
 const vert = (K, hoops) => common + vertexWarp + /* glsl */`
-attribute vec3 aU; attribute vec4 aI, aR; uniform vec3 uEye, uMid; varying vec3 vL, vN, vP, vU; varying float vH, vK, vS_;
+attribute vec3 aU; attribute vec4 aI, aR; uniform vec3 uEye, uMid; uniform float uAmt; varying vec3 vL, vN, vP, vU; varying float vH, vK, vS_;
 #define HOOPS ${hoops}
 void main(){ float t=tripT, M=mix(.6,1.,tripMotion), hue=0., S=1., aK=aU.z, z0=position.z; vec3 c=vec3(0.), l=position, n=normal, look=vec3(0.,0.,1.); vU=aU; vK=aK; vS_=0.;
-  ${K.ribbon ? `${K.ribbon} vH=hue; vL=position; vN=vec3(0.,1.,0.); vP=tripWarp(w0); { vec3 q=w0-tripCat; float near_=length(q.xz); vP.y+=smoothstep(12.,5.,near_)*9.; } vP=mix(c0,vP,smoothstep(.1,.5,tripL)); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); if(tripL<.05) gl_Position=vec4(2.,2.,2.,1.);`
+  ${K.ribbon ? `${K.ribbon} vH=hue; vL=position; vN=vec3(0.,1.,0.); vP=tripWarp(w0); { vec3 q=w0-tripCat; float near_=length(q.xz); vP.y+=smoothstep(20.,9.,near_)*9.; } vP=mix(c0,vP,smoothstep(.1,.5,tripL)); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); if(tripL<.05) gl_Position=vec4(2.,2.,2.,1.);`
     : `${K.place}
   vec3 ec=tripCat-uEye; float h=clamp(dot(c-uEye,ec)/max(dot(ec,ec),1e-3),0.,1.); float rad=S*1.3, ds=length(c-uEye-ec*h)-rad, dc=length(c-tripCat)-rad, dh=length(c.xz-tripCat.xz), dy=c.y-rad*1.2-tripCat.y;
-  ${K.free ? 'float free=smoothstep(.9,2.6,ds)*smoothstep(3.,5.,dc); free*=1.-(1.-smoothstep(1.,2.2,dy))*smoothstep(-4.,-2.4,dy)*smoothstep(19.,12.,dh-rad); S*=free*smoothstep(.08,.55,tripL);' : ''}
-  vL=position; vH=hue; if(S<.02){ gl_Position=vec4(2.,2.,2.,1.); vN=vP=vec3(0.); return; }
+  ${K.free ? 'float free=smoothstep(.9,2.6,ds)*smoothstep(8.,14.,dh-rad); free*=1.-(1.-smoothstep(1.,2.2,dy))*smoothstep(-6.,-4.,dy)*smoothstep(28.,19.,dh-rad); S*=free*smoothstep(.08,.55,tripL);' : ''}
+  S*=uAmt; vL=position; vH=hue; if(S<.02){ gl_Position=vec4(2.,2.,2.,1.); vN=vP=vec3(0.); return; }
   vec3 cw=tripWarp(c); vec3 Z=look, X=normalize(cross(vec3(.001,1.,.002),Z)), Y=cross(Z,X); vP=cw+(X*l.x+Y*l.y+Z*l.z)*S; vN=X*n.x+Y*n.y+Z*n.z; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);`}
 }`;
 const frag = K => common + /* glsl */`
@@ -75,12 +75,12 @@ export function createActors({ scene, uniforms, quality, kind, own }) {
   const put = (i, p, r) => { for (let k = 0; k < per; k++) { I.set([p[0], p[1], p[2], per > 1 ? k / per : p[3]], (i * per + k) * 4); R.set(r, (i * per + k) * 4); } };
   for (let i = 0; i < N; i++) put(i, [rand(), K.lamps ? rand() : i % 2, rand(), (i + (per > 1 ? 0 : 0.5 * (kind !== 'hoops'))) / N], [rand(), K.per ? rand() : (i * 0.618034) % 1, rand(), K.lamps ? -1 : rand()]);
   g.setAttribute('aI', new THREE.InstancedBufferAttribute(I, 4)); g.setAttribute('aR', new THREE.InstancedBufferAttribute(R, 4)); g.instanceCount = N * per;
-  const u = { uEye: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() } }, mat = new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...u }, vertexShader: own(vert(K, N)), fragmentShader: own(frag(K)), side: THREE.DoubleSide, toneMapped: false, blending: THREE.NoBlending }); mat.userData.noTrip = true;
+  const u = { uEye: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uAmt: { value: 0 } }, mat = new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...u }, vertexShader: own(vert(K, N)), fragmentShader: own(frag(K)), side: THREE.DoubleSide, toneMapped: false, blending: THREE.NoBlending }); mat.userData.noTrip = true;
   const group = new THREE.Mesh(g, mat); group.name = 'tripActors'; group.frustumCulled = false; group.castShadow = group.receiveShadow = false; group.raycast = () => { }; group.renderOrder = 4; group.visible = false; group.userData.noTrip = true; scene.add(group);
   return {
     group,
     // flowers grow out of the lamps of the level: an even pick of them, a few keep drifting
     setWorld(lamps) { if (!K.lamps || !lamps?.length) return; const n = Math.min(lamps.length, Math.floor(N * 0.75)); for (let i = 0; i < n; i++) { const p = lamps[Math.floor((i + 0.5) / n * lamps.length)]; put(i, [p.x, p.y + 0.5, p.z, 0], [rand(), rand(), rand(), 1]); } g.attributes.aI.needsUpdate = g.attributes.aR.needsUpdate = true; },
-    update(dt, camera) { const L = uniforms.tripL.value; if (L < 0.06) { group.visible = false; u.uMid.value.copy(uniforms.tripCat.value); return; } group.visible = true; u.uEye.value.copy(camera.position); const C = uniforms.tripCat.value, m = u.uMid.value; if (m.distanceToSquared(C) > 900) m.copy(C); else m.lerp(C, 1 - Math.exp(-dt * 1.5)); },
+    update(dt, camera, amt = 1) { const L = uniforms.tripL.value; u.uAmt.value = amt; if (L < 0.06 || amt < 0.01) { group.visible = false; u.uMid.value.copy(uniforms.tripCat.value); return; } group.visible = true; u.uEye.value.copy(camera.position); const C = uniforms.tripCat.value, m = u.uMid.value; if (m.distanceToSquared(C) > 900) m.copy(C); else m.lerp(C, 1 - Math.exp(-dt * 1.5)); },
   };
 }

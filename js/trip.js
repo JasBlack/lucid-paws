@@ -13,7 +13,7 @@ import { createHeads } from './fx/heads.js';
 const MAX_PIXELS = { low: 0.95e6, med: 2.1e6, high: 3.7e6, ultra: 8.3e6 };
 // Each catnip basket has its own journey through four scenes: 0 melt, 1 cat heads, 2 op-art, 3 hyperspace. [seconds, scene]
 const JOURNEYS = [[[0, 1], [11, 0], [19, 1], [30, 2]], [[0, 0], [8, 2], [22, 1]], [[0, 2], [9, 3], [24, 1]], [[0, 0], [7, 3], [21, 2]], [[0, 1], [7, 3], [16, 0], [23, 1], [31, 2]]];
-const PEAK = [8, 28];
+const PEAK = [12, 23];
 
 export function createTrip({ renderer, scene, camera, quality = 'high', pixels = quality, level = '' }) {
   const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -32,7 +32,7 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
     tripEye: { value: new THREE.Vector4(0, 0, 1, 1) },
     tripGirih: { value: null }, tripTuring: { value: null },
     tripCamW: { value: new THREE.Matrix4() },
-    tripScene: { value: new THREE.Vector4(1, 0, 0, 0) }, tripBeat: { value: 0 }, tripPeak: { value: 0 }, tripWay: { value: Array.from({ length: 7 }, () => new THREE.Vector4()) },
+    tripScene: { value: new THREE.Vector4(1, 0, 0, 0) }, tripBeat: { value: 0 }, tripPeak: { value: 0 }, tripNext: { value: new THREE.Vector4() }, tripWay: { value: Array.from({ length: 7 }, () => new THREE.Vector4()) },
   };
   // photographic look, all live-tweakable: trip.look.exposure.value = ...
   const look = {
@@ -147,13 +147,15 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
   }
 
   // the director: which scene is on, where the beat is, how deep we are
-  let journey = journeys[0], age = 0, count = 0, pinned = null; const W4 = uniforms.tripScene.value, want = new THREE.Vector4();
+  let journey = journeys[0], age = 0, count = 0, pinned = null, cast = 0; const W4 = uniforms.tripScene.value, want = new THREE.Vector4();
   function direct(dt) {
     age += dt; let sc = 0; for (const [t, s] of journey) if (age >= t) sc = s; want.set(+(sc === 0), +(sc === 1), +(sc === 2), +(sc === 3)); if (pinned) want.copy(pinned.scene);
-    const k = 1 - Math.exp(-dt * 1.1); W4.lerp(want, k); const sum = W4.x + W4.y + W4.z + W4.w || 1; W4.multiplyScalar(1 / sum);
-    const p = pinned ? pinned.peak : THREE.MathUtils.smoothstep(age, PEAK[0], PEAK[0] + 3.5) * (1 - THREE.MathUtils.smoothstep(age, PEAK[1], PEAK[1] + 3.5));
+    const k = 1 - Math.exp(-dt * .8); W4.lerp(want, k); const sum = W4.x + W4.y + W4.z + W4.w || 1; W4.multiplyScalar(1 / sum);
+    const p = pinned ? pinned.peak : THREE.MathUtils.smoothstep(age, PEAK[0], PEAK[0] + 5) * (1 - THREE.MathUtils.smoothstep(age, PEAK[1], PEAK[1] + 4));
     uniforms.tripPeak.value += (p * THREE.MathUtils.smoothstep(L.value, 0.4, 0.9) - uniforms.tripPeak.value) * (1 - Math.exp(-dt * 3));
-    uniforms.tripBeat.value += dt * (0.62 + 0.30 * uniforms.tripPeak.value) * (0.5 + 0.5 * uniforms.tripMotion.value);
+    uniforms.tripBeat.value += dt * (0.42 + 0.14 * uniforms.tripPeak.value) * (0.5 + 0.5 * uniforms.tripMotion.value);
+    // one show at a time over the quiet sky: what flies about comes and goes, and stays away while the heads have the stage
+    cast = THREE.MathUtils.smoothstep(0.5 - 0.95 * Math.cos((age - 1.5) * 0.45), 0.1, 0.9) * (1 - THREE.MathUtils.smoothstep(W4.y, 0.1, 0.5));
   }
   const trip = {
     begin(i = count) { journey = journeys[Math.abs(i) % journeys.length]; count = i + 1; age = 0; W4.set(0, 0, 0, 0).setComponent(journey[0][1], 1); },
@@ -175,6 +177,8 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
     setReducedMotion(on) { uniforms.tripMotion.value = on ? 0.35 : 1; },
     // the next few seconds of the run, so the patterns can leave the path readable. null: no idea
     way(pts) { const W = uniforms.tripWay.value, on = pts ? 1 : 0; for (let i = 0; i < 7; i++) { if (pts) { W[i].x = pts[i].x; W[i].y = pts[i].y; W[i].z = pts[i].z; } W[i].w += (on - W[i].w) * .06; } },
+    // the next landing: a ring of light waits there. It fades out here and in again there, it never slides
+    next(p, dt) { const N = uniforms.tripNext.value, far = !p || a.copy(p).distanceToSquared(N) > 1.2; if (far && N.w > 0) N.w = Math.max(0, N.w - dt * 12); else if (p) { N.x = p.x; N.y = p.y; N.z = p.z; N.w = Math.min(1, N.w + dt * 7); } },
     // strength ~0..1.5; position defaults to the cat. Patterns bloom outwards from it.
     pulse(strength = 1, position) {
       if (L.value < 0.01 && target === 0) return;
@@ -183,12 +187,12 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
     update(dt, s = {}) {
       dt = Math.min(0.1, Math.max(0, dt || 0)); lastDt = dt;
       if (s.cat) C.value.copy(s.cat);
-      // critically damped approach: ~5 s onset, ~6 s comedown, no corner at either end
-      const w = target > L.value ? 0.95 : 0.8; const acc = w * w * (target - L.value) - 2 * w * vel; vel += acc * dt; L.value = Math.min(1, Math.max(0, L.value + vel * dt));
+      // critically damped approach: ~7 s onset, ~6 s comedown, no corner at either end
+      const w = target > L.value ? 0.7 : 0.8; const acc = w * w * (target - L.value) - 2 * w * vel; vel += acc * dt; L.value = Math.min(1, Math.max(0, L.value + vel * dt));
       if (target === 0 && L.value < 0.004) { L.value = 0; vel = 0; } if (target === 1 && L.value > 0.997) { L.value = 1; vel = 0; }
       const ages = uniforms.tripPulseAge.value; for (let i = 0; i < PULSES; i++) { ages[i] += dt; if (ages[i] > 4) uniforms.tripPulse.value[i].w = 0; }
       if (L.value > 0) {
-        T.value += dt * (0.4 + 0.6 * uniforms.tripMotion.value); pal.update(T.value * 1.5); direct(dt);
+        T.value += dt * (0.3 + 0.4 * uniforms.tripMotion.value); pal.update(T.value * 1.5); direct(dt);
         // gaze: the eye follows the cat, with a slow blink every now and then
         const cam = s.camera || camera, S = uniforms.tripSun.value; a.copy(C.value).sub(cam.position).normalize(); b.crossVectors(S, THREE.Object3D.DEFAULT_UP).normalize(); c.crossVectors(b, S);
         const k = 1 - Math.exp(-dt * 2.2), v = s.vel; gaze.x += (THREE.MathUtils.clamp(a.dot(b) * 1.6 + (v ? v.dot(b) * 0.05 : 0), -1, 1) - gaze.x) * k; gaze.y += (THREE.MathUtils.clamp((a.dot(c) - 0.05) * 1.6, -1, 1) - gaze.y) * k;
@@ -209,7 +213,7 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
       else if (idle++ > 30) live.warm(quality === 'low' ? 2 : 4);                 // grow the reaction-diffusion field ahead of the first trip
       renderer.autoClear = auto; renderer.setRenderTarget(keep);
       particles.update(post.size[1] / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov || 55) / 2)));
-      heads.update(lastDt, cam); actors.update(lastDt, cam);
+      heads.update(lastDt, cam); actors.update(lastDt, cam, cast);
       if (frames === 1) { particles.group.visible = heads.group.visible = true; if (actors.group) actors.group.visible = true; }                                         // compiles; everything in it is transparent at level 0
       post.render(sc, cam, lastDt);
     },

@@ -48,7 +48,7 @@ export function headGeometry(detail, whiskers) {
 const RINGS = 6, EVERY = 2.0;      // a new ring leaves the cat every EVERY beats
 const vert = common + vertexWarp + /* glsl */`
 attribute float aKind; attribute vec4 aI, aR;            // aI: choreography 0 wave 1 helix 2 giant, group, place 0..1, serial; aR: random
-uniform vec4 uRing[${RINGS}]; uniform vec3 uAxisO, uAxisD; uniform float uAmt, uPeak; uniform vec3 uEye;
+uniform vec4 uRing[${RINGS}]; uniform vec3 uAxisO, uAxisD; uniform float uAmt, uPeak, uBack; uniform vec3 uEye;
 varying vec3 vL, vN, vP, vG; varying float vHue, vK, vBlink, vMelt, vPulse, vFar;
 float bump(float x){ x=fract(x); float a=smoothstep(0.,.16,x), b=1.-smoothstep(.16,.85,x); return a*b; }      // quick swell, slow release
 float smin_(float a, float b, float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
@@ -72,11 +72,11 @@ void main(){
   } else { // giants, fixed in the world, re-entering at the far edge of a wrapping box
     vec3 bx=vec3(230.,1.,230.); vec2 g=mod(aR.xz*bx.xz-tripCat.xz+bx.xz*.5,bx.xz)-bx.xz*.5; float ed=max(abs(g.x),abs(g.y))/(bx.x*.5), d=length(g);
     c=vec3(tripCat.x+g.x, tripCat.y+5.+20.*aR.y+1.8*sin(t*.33+aR.w*40.), tripCat.z+g.y);
-    S=mix(3.,8.,aR.w)*smoothstep(1.,.82,ed)*smoothstep(26.,46.,d)*smoothstep(.15+.3*aR.y,.65+.3*aR.y,tripL)*mix(.75,1.,uAmt); pulse=.45*bump(B*.5+aR.w); hue=aR.w*3.-t*.05; melt=1.; roll=.18*sin(t*.4+aR.x*9.);
+    S=mix(3.,8.,aR.w)*smoothstep(1.,.82,ed)*smoothstep(26.,46.,d)*smoothstep(.15+.3*aR.y,.65+.3*aR.y,tripL)*mix(uBack,1.,uAmt); pulse=.45*bump(B*.5+aR.w); hue=aR.w*3.-t*.05; melt=1.; roll=.18*sin(t*.4+aR.x*9.);
   }
   // keep the play readable: free air around the cat, along the line of sight, and at floor height just ahead
   vec3 ec=tripCat-uEye; float h=clamp(dot(c-uEye,ec)/max(dot(ec,ec),1e-3),0.,1.); float ds=length(c-uEye-ec*h)-S*1.15, dc=length(c-tripCat)-S*1.15, dh=length(c.xz-tripCat.xz), dy=c.y-S*1.3-tripCat.y;
-  float free=smoothstep(.7,2.2,ds)*smoothstep(2.5,4.2,dc); free*=1.-(1.-smoothstep(1.0,1.9,dy))*smoothstep(-3.6,-2.2,dy)*smoothstep(17.,11.,dh)*(aI.x>1.5?0.:1.);
+  float free=smoothstep(.7,2.2,ds)*smoothstep(7.,13.,dh); free*=1.-(1.-smoothstep(1.0,1.9,dy))*smoothstep(-3.6,-2.2,dy)*smoothstep(26.,18.,dh)*(aI.x>1.5?0.:1.);
   S*=free; vK=aKind; vL=position; vHue=hue; vPulse=pulse; vMelt=melt; vBlink=pow(max(0.,sin(t*(.55+.3*aR.y)+aR.w*50.)),60.);
   if(S<.012){ gl_Position=vec4(2.,2.,2.,1.); vN=vG=vP=vec3(0.); vFar=0.; return; }
   // the body bends with the folded city, like everything else
@@ -148,7 +148,7 @@ export function createHeads({ scene, uniforms, quality, own: mine = s => s, quie
   const lo = quality === 'low', hi = quality === 'high' || quality === 'ultra', group = new THREE.Group(); group.name = 'tripHeads'; group.visible = false; group.userData.noTrip = true; scene.add(group);
   const PER = lo ? 11 : hi ? 25 : 17, HELIX = lo ? 20 : hi ? 60 : 42, GIANTS = lo ? 5 : 9;
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, 0, -1e4));
-  const own = { uRing: { value: rings }, uAxisO: { value: new THREE.Vector3() }, uAxisD: { value: new THREE.Vector3(0, 0, -1) }, uAmt: { value: 0 }, uPeak: { value: 0 }, uEye: { value: new THREE.Vector3() } };
+  const own = { uRing: { value: rings }, uAxisO: { value: new THREE.Vector3() }, uAxisD: { value: new THREE.Vector3(0, 0, -1) }, uAmt: { value: 0 }, uPeak: { value: 0 }, uBack: { value: quiet ? 0 : 0.7 }, uEye: { value: new THREE.Vector3() } };
   const material = new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...own }, vertexShader: mine(vert.replaceAll('NPER', String(PER))), fragmentShader: mine(frag), toneMapped: false, side: THREE.DoubleSide, blending: THREE.NoBlending }); material.userData.noTrip = true;
   const rand = (() => { let s = 4711; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const add = (g, list) => { const n = list.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4); list.forEach(([i, r], k) => { a.set(i, k * 4); b.set(r || [rand(), rand(), rand(), rand()], k * 4); });
@@ -163,9 +163,10 @@ export function createHeads({ scene, uniforms, quality, own: mine = s => s, quie
   return {
     group, material,
     update(dt, camera) {
-      const L = uniforms.tripL.value, S = THREE.MathUtils.smoothstep(L, 0.15, 0.7), y = uniforms.tripScene.value.y, amt = S * Math.max(0.35, y), beat = uniforms.tripBeat.value, C = uniforms.tripCat.value;
+      const L = uniforms.tripL.value, S = THREE.MathUtils.smoothstep(L, 0.15, 0.7), y = uniforms.tripScene.value.y, beat = uniforms.tripBeat.value, C = uniforms.tripCat.value;
       if (L <= 0.01) { if (group.visible) { group.visible = false; rings.forEach(r => { r.w = -1e4; }); last = -1e4; first = true; } return; }
-      group.visible = true; own.uAmt.value = quiet ? 0.16 + 0.84 * THREE.MathUtils.smoothstep(y, 0, 0.9) : 0.45 + 0.55 * amt;      // where a level has its own actors the heads wait for their scene own.uAmt.value *= S; own.uPeak.value = uniforms.tripPeak.value * S; own.uEye.value.copy(camera.position);
+      group.visible = true; own.uAmt.value = S * THREE.MathUtils.smoothstep(y, 0.05, 0.9); own.uPeak.value = uniforms.tripPeak.value * own.uAmt.value;      // the heads wait for their scene: one show at a time
+       own.uEye.value.copy(camera.position);
       // rings are born where the cat is and stay there; the first trip frame starts with a few already on their way
       const n = lo ? 4 : RINGS, every = lo ? EVERY * RINGS / 4 : EVERY, b = Math.floor(beat / every) * every;
       if (first) { for (let i = 0; i < n; i++) rings[i].set(C.x, C.y, C.z, b - (n - 1 - i) * every); slot = 0; last = b; first = false; }
@@ -174,7 +175,7 @@ export function createHeads({ scene, uniforms, quality, own: mine = s => s, quie
       // the helix runs along the sun's direction and follows the cat with some lag
       sun.copy(uniforms.tripSun.value); sun.y = Math.max(0.10, sun.y * 0.6); own.uAxisD.value.copy(sun.normalize());
       if (own.uAxisO.value.distanceToSquared(C) > 900) own.uAxisO.value.copy(C); else own.uAxisO.value.lerp(C, 1 - Math.exp(-dt * 1.2));
-      near.visible = own.uAmt.value > 0.01; hx.visible = own.uPeak.value > 0.004; far.visible = L > 0.15;
+      near.visible = own.uAmt.value > 0.01; hx.visible = own.uPeak.value > 0.004; far.visible = L > 0.15 && (!quiet || own.uAmt.value > 0.01);
     },
   };
 }

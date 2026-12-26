@@ -91,12 +91,9 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       vec2 t=uTexel; float d0=1./linZ(texture2D(tDepth,vUv).r);
       float l=1./linZ(texture2D(tDepth,vUv-vec2(t.x,0)).r), r=1./linZ(texture2D(tDepth,vUv+vec2(t.x,0)).r), b=1./linZ(texture2D(tDepth,vUv-vec2(0,t.y)).r), u=1./linZ(texture2D(tDepth,vUv+vec2(0,t.y)).r);
       float ed=max(abs(l+r-2.*d0),abs(b+u-2.*d0))/max(max(max(l,r),max(b,u)),d0); ed=smoothstep(.10,.40,ed);   // 1/z is linear on planes: only silhouettes survive
-      float z=1./d0; float far=smoothstep(3.,12.,z)*smoothstep(70.,22.,z);
+      float z=1./d0; float far=smoothstep(12.,26.,z)*smoothstep(80.,40.,z);
       vec3 col=tripRamp(z*.035-tripT*.05+vUv.y*.4+.2);
-      float k=ed*(.10+.32*far)*smoothstep(.3,.9,tripL)*min(1.,f);
-      // tracers: the moving cat stamps rainbow ghosts of itself, a few a second
-      vec3 Pw=(uCamW*vec4(viewRay(vUv)*z,1.)).xyz-tripCat-vec3(0.,.22,0.); float ct=smoothstep(.62,.40,length(Pw*vec3(1.,.8,1.)))*step(.02,Pw.y+.215); float st=smoothstep(.80,1.,cos(tripT*13.))*smoothstep(.15,.6,tripL);
-      vec3 cc=texture2D(tMap,vUv).rgb; vec3 gh=tripRainbowAll(tripT*.33)*(.22+.9*min(1.,dot(cc,vec3(.33)))); h.rgb=mix(h.rgb,gh,ct*st*.85*min(1.,f));
+      float k=ed*.42*far*smoothstep(.3,.9,tripL)*min(1.,f);
       gl_FragColor=vec4(min(h.rgb+col*k*.20,vec3(.9)),ed); }`, { tPrev: T(), tMap: T() });
 
   // --- the cat's aura: its true silhouette in a small window that follows it, then the distance from that shape in metres.
@@ -139,7 +136,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
     // how far the stone above has run down at this column, in metres
     float drip(vec3 P){ float o=exp2(floor(log2(max(1.,length(P-tripCat)/7.)))); vec2 X=P.xz/o; float a=tripNoise(vec3(X.x*1.5,tripT*.045,X.y*1.5)), b=tripNoise(vec3(X.x*4.2,tripT*.03+4.,X.y*4.2)); float k=smoothstep(.36,.80,a)*(.38+.95*b*b); return k*(1.+.22*sin(tripT*1.1+a*23.))*mix(1.,o,.7); }
     void main(){ vec2 asp=vec2(uSunScr.z,1.); float M=tripMotion;
-      vec2 cs=(vUv-uCatScr.xy)*asp; float open=smoothstep(uCatScr.z*1.2,uCatScr.z*1.2+.38,length(cs));     // the lens only breathes away from the cat
+      vec2 cs=(vUv-uCatScr.xy)*asp; float z0=linZ(texture2D(tDepth,vUv).r), open=smoothstep(uCatScr.z*1.2,uCatScr.z*1.2+.38,length(cs))*smoothstep(TRIP_CALM*.9,TRIP_CALM*2.4,z0);     // the lens only breathes away from the cat, and never bends the floor he runs on
       vec2 r=(vUv-.5)*asp; float r2=dot(r,r); vec2 uv=vUv;
       uv-=(vUv-.5)*(.055*sin(tripT*.85)+.030)*r2*open*smoothstep(.2,.9,tripL)*M*2.;                                            // the whole view breathes
       { float wv=open*smoothstep(.2,.9,tripL)*M; uv+=wv*(.0040+.0060*max(tripScene.x,tripScene.w))*vec2(sin(r.y*11.+tripT*1.7+2.*sin(r.x*3.+tripT*.4)),cos(r.x*9.-tripT*1.5+2.*sin(r.y*4.-tripT*.5)))/asp; /*@LENS*/ }
@@ -150,21 +147,21 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
         vec2 e=uAura.zw*.022, g=vec2(reachOf(vUv+vec2(e.x,0.))-reachOf(vUv-vec2(e.x,0.)),reachOf(vUv+vec2(0.,e.y))-reachOf(vUv-vec2(0.,e.y))); g/=max(length(g),1e-3);
         uv+=g/asp*uCatScr.z*.075*aF*M*smoothstep(0.,.045,aD)*(.35+.65*sin(s+.8))*exp(-aD/.13); } }
       // breakthrough: the rim of the view folds into a turning kaleidoscope
-      float rl=length(r), ra=atan(r.y,r.x), kR=mix(1.45,.80,tripPeak*M)+.030*cos(ra*12.+tripT*.9)+.018*cos(ra*24.-tripT*1.7), kal=smoothstep(kR-.004,kR+.004,rl), kLine=exp(-pow((rl-kR)/.007,2.))*step(kR,1.3);
+      float rl=length(r), ra=atan(r.y,r.x), kR=mix(1.45,.90,tripPeak*M)+.030*cos(ra*12.+tripT*.9)+.018*cos(ra*24.-tripT*1.7), kal=smoothstep(kR-.004,kR+.004,rl), kLine=exp(-pow((rl-kR)/.007,2.))*step(kR,1.3);
       if(kal>.5){ float sg=6.2831853/8., a=ra+tripT*.13; a=abs(mod(a,sg)-sg*.5)+.9+.25*sin(tripT*.21); float q=abs(fract((rl-kR)*.9)*2.-1.)*.34+.12+.03*sin(tripT*.6+rl*9.); uv=clamp(vec2(cos(a),sin(a))*q/asp+vec2(.5,.62),.002,.998); }
-      float d=texture2D(tDepth,uv).r, z=linZ(d); vec3 P=worldAt(uv,z); float dc=length(P-tripCat), wet=0.;
+      float d=texture2D(tDepth,uv).r, z=linZ(d); if(z<TRIP_CALM*.9 && kal<.5){ uv=mix(vUv,uv,step(z0,TRIP_CALM*.9)); d=texture2D(tDepth,uv).r; z=linZ(d); } vec3 P=worldAt(uv,z); float dc=length(P-tripCat), wet=0.;
       { // melting: stone sags along its own columns and runs over the edges below it
-        float mt=smoothstep(.12,.7,tripL)*M*(.35+.75*tripScene.x)*TRIP_DRIP, f_=1./(2.*viewRay(vec2(.5,1.)).y-2.*viewRay(vec2(.5,.5)).y); vec2 best=uv; float hit=0.; vec2 miss=uv;
-        float own=drip(P)*mt*smoothstep(1.6,5.,dc)*(1.-skyMask(d)); float reach=1.9*mt;
+        float mt=smoothstep(.12,.7,tripL)*M*(.35+.75*tripScene.x)*TRIP_DRIP; if(mt>.01 && max(z,z0)>TRIP_CALM*.9 && kal<.5){ float f_=1./(2.*viewRay(vec2(.5,1.)).y-2.*viewRay(vec2(.5,.5)).y); vec2 best=uv; float hit=0.; vec2 miss=uv;
+        float own=drip(P)*mt*smoothstep(TRIP_CALM,TRIP_CALM*1.8,dc)*(1.-skyMask(d)); float reach=1.9*mt;
         for(int i=1;i<=${low ? 4 : 8};i++){ float t=(float(i)-.35)/${low ? '4.' : '8.'}; vec2 u=uv+vec2(0.,min(.30,reach*t*t/max(1.5,min(z,26.))*f_)); if(u.y>.999) break; float zk=linZ(texture2D(tDepth,u).r); if(zk>z-.35||zk>70.){ miss=u; continue; }
-          vec3 Pk=worldAt(u,zk); float ck=length(Pk-tripCat); if(ck<1.5) continue; float fall=(u.y-uv.y)*zk/f_, len=drip(Pk)*1.9*mt*smoothstep(1.6,4.5,ck); if(fall<len*1.6){ vec2 lo_=miss, hi_=u; for(int j=0;j<5;j++){ vec2 m=(lo_+hi_)*.5; if(linZ(texture2D(tDepth,m).r)>z-.35) lo_=m; else hi_=m; }       // the exact edge it runs over
-            zk=linZ(texture2D(tDepth,hi_+vec2(0.,uTexel.y)).r); fall=(hi_.y-uv.y)*zk/f_; len=drip(worldAt(hi_,zk))*1.9*mt*smoothstep(1.6,4.5,ck); if(fall<len && zk<z-.35){ best=hi_+vec2(0.,uTexel.y+.35*fall*f_/zk); hit=1.; wet=smoothstep(.6,1.,fall/len); } } break; }
+          vec3 Pk=worldAt(u,zk); float ck=length(Pk-tripCat); if(ck<TRIP_CALM) continue; float fall=(u.y-uv.y)*zk/f_, len=drip(Pk)*1.9*mt*smoothstep(TRIP_CALM,TRIP_CALM*1.8,ck); if(fall<len*1.6){ vec2 lo_=miss, hi_=u; for(int j=0;j<5;j++){ vec2 m=(lo_+hi_)*.5; if(linZ(texture2D(tDepth,m).r)>z-.35) lo_=m; else hi_=m; }       // the exact edge it runs over
+            zk=linZ(texture2D(tDepth,hi_+vec2(0.,uTexel.y)).r); fall=(hi_.y-uv.y)*zk/f_; len=drip(worldAt(hi_,zk))*1.9*mt*smoothstep(TRIP_CALM,TRIP_CALM*1.8,ck); if(fall<len && zk<z-.35){ best=hi_+vec2(0.,uTexel.y+.35*fall*f_/zk); hit=1.; wet=smoothstep(.6,1.,fall/len); } } break; }
         if(hit>.5) uv=best; else { vec2 u=uv+vec2(0.,own*.55*f_/max(z,1.5)); float zk=linZ(texture2D(tDepth,u).r); if(abs(zk-z)<.6+z*.06 && u.y<.999) uv=u; }
-        d=texture2D(tDepth,uv).r; z=linZ(d); P=worldAt(uv,z); dc=length(P-tripCat); }
+        d=texture2D(tDepth,uv).r; z=linZ(d); P=worldAt(uv,z); dc=length(P-tripCat); } }
       vec3 dir=normalize(P-cameraPosition);
       vec4 c4=texture2D(tMap,uv); vec3 c=min(c4.rgb,vec3(60.)); float solid=smoothstep(.80,.45,c4.a);   // alpha .25 marks things that never dissolve: the statue, the heads
       vec4 tr=texture2D(tTrail,mix(uv,vUv,1.-kal));
-      float safe=smoothstep(.45,3.5,dc);
+      float zone=tripZone(P)*smoothstep(.1,.5,tripL), safe=1.-zone;
       // colour separation: only where something ends
       float sep=smoothstep(.15,.8,tripL)*safe*(.35+1.4*tr.a); vec2 o=(normalize(r+1e-4)*(.6+1.8*r2)+.5*vec2(sin(tripT*.4),cos(tripT*.33)))*uTexel*3.2*sep;
       vec3 c1=min(texture2D(tMap,uv+o).rgb,vec3(60.)), c2=min(texture2D(tMap,uv-o).rgb,vec3(60.)); c=vec3(c1.r,c.g,c2.b);
@@ -175,22 +172,28 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       float skAll=sk, gone=smoothstep(.45,.9,tripL)*smoothstep(TRIP_GONE0,TRIP_GONE1,z+14.*(tripNoise(P*.10+vec3(0.,-tripT*.25,0.))-.5)); sk=max(sk,gone)*(1.-solid);   // the far city dissolves into the sky behind it
       if(sk>.001){ // the mandala opens outwards from the eye
         float th=acos(clamp(dot(dir,normalize(tripSun)),-1.,1.)); float n=tripNoise(dir*7.+tripT*.05); float R=smoothstep(.10,.80,tripL)*4.2-.35; float a=smoothstep(R,R-.45,th+(n-.5)*.5);
-        if(a>.001){ vec3 s=tripSkyAll(dir,tripT*mix(.4,1.,M)); c=mix(c,s,a*sk); } 
+        if(a>.001){ vec3 s=tripSkyAll(dir,tripT*mix(.4,1.,M)); float up=smoothstep(-.12,.42,dir.y); s=mix(mix(vec3(dot(s,vec3(.33))),s,.6)*.22+tripPal[0]*.14,s*.92,up); c=mix(c,s,a*sk); }   // the show is overhead: towards the horizon it dims, so that roofs stand clear of it 
         float e=(th+(n-.5)*.5-R+.2)/.09; c+=tripPal[4]*exp(-e*e*2.5)*.30*sk*smoothstep(.02,.15,tripL); }
       // palette drift: keep lightness, pull hue towards the palette, never lose chroma
       float amt=smoothstep(.2,1.,tripL)*(.10+.22*smoothstep(8.,60.,z))*(1.-sk)*safe*(1.-.8*max(tripScene.y,tripScene.z));
       if(amt>.002){ float ex=max(1.,max(c.r,max(c.g,c.b))); vec3 L=toLab(c/ex); vec3 T_=toLab(tripRamp(L.x*.85+z*.006-tripT*.018+.12)); float ch=max(length(L.yz),length(T_.yz)*.62*smoothstep(.0,.25,L.x));
         vec2 ab=mix(L.yz,T_.yz,amt); ab*=mix(1.,ch/max(length(ab),1e-4),amt); c=fromLab(vec3(L.x,min(1.,.32/max(length(ab),1e-4))*ab))*ex; }
       // distance melts into coloured air, so near platforms separate from the folded city
-      c*=mix(vec3(1.),vec3(.86,1.02,1.42),smoothstep(.1,.7,tripL)*(1.-sk));      // the sun turns white: colours are the surfaces' own
-      float air=(1.-solid)*smoothstep(.4,1.,tripL)*(1.-exp(-max(z-13.,0.)*.52/TRIP_GONE0))*(1.-sk); vec3 airC=mix(tripPal[0]*.35,tripRainbow(P.x*.012+P.z*.009+tripT*.05)*.30+tripPal[0]*.2,smoothstep(15.,70.,z)); c=mix(c,airC,air*mix(.62,.40,max(tripScene.y,tripScene.z)));
+      c*=mix(vec3(1.),vec3(.86,1.02,1.42),smoothstep(.1,.7,tripL)*(1.-sk)*(1.-.62*zone));      // the sun turns white: colours are the surfaces' own
+      float air=(1.-solid)*smoothstep(.4,1.,tripL)*(1.-exp(-max(z-13.,0.)*.52/TRIP_GONE0))*(1.-sk); vec3 airC=mix(tripPal[0]*.35,tripRainbow(P.x*.012+P.z*.009+tripT*.05)*.30+tripPal[0]*.2,smoothstep(15.,70.,z)); c=mix(c,airC,air*mix(.66,.50,max(tripScene.y,tripScene.z)));
+      // depths sink away: whatever lies far under the paws is dark, soft and slow to the eye
+      float pit=smoothstep(2.6,10.,tripCat.y-P.y)*smoothstep(6.,12.,dc)*(1.-sk)*(1.-solid)*smoothstep(.1,.5,tripL)*(1.-tripNext.w*smoothstep(5.,2.5,length(P-tripNext.xyz))); c=mix(c,mix(vec3(dot(c,vec3(.33))),c,.45)*.30+tripPal[0]*.05,pit*.85);
+      // one clean rim on every edge a cat can land on: the last pixels of a level floor before it drops away
+      if(z<TRIP_CALM*2.2 && tripL>.05 && kal<.5){ float th_=2.*viewRay(vec2(.5,1.)).y, qy=clamp(.10/(z*th_),max(1.,.0021/uTexel.y)*uTexel.y,.020); vec2 q=vec2(qy/asp.x,qy); vec4 zz=vec4(linZ(texture2D(tDepth,uv+vec2(q.x,0.)).r),linZ(texture2D(tDepth,uv-vec2(q.x,0.)).r),linZ(texture2D(tDepth,uv+vec2(0.,q.y)).r),linZ(texture2D(tDepth,uv-vec2(0.,q.y)).r));
+        vec3 A=worldAt(uv+vec2(q.x,0.),zz.x)-P, B=worldAt(uv-vec2(q.x,0.),zz.y)-P, C=worldAt(uv+vec2(0.,q.y),zz.z)-P, D=worldAt(uv-vec2(0.,q.y),zz.w)-P, n=normalize(cross(abs(zz.x-z)<abs(zz.y-z)?A:-B,abs(1./zz.z-i0)<abs(1./zz.w-i0)?C:-D)); if(dot(n,dir)>0.) n=-n;
+        float lo=min(min(dot(A,n),dot(B,n)),min(dot(C,n),dot(D,n))), rim=smoothstep(.45,.80,-lo/(z*th_*qy))*smoothstep(.045,.075,-lo)*smoothstep(.70,.90,n.y)*smoothstep(-5.,-2.5,P.y-tripCat.y)*smoothstep(TRIP_CALM*2.,TRIP_CALM,dc)*smoothstep(.45,1.1,dc)*smoothstep(.1,.45,tripL);
+        rim*=step(max(abs(uv.x-.5)+q.x,abs(uv.y-.5)+q.y),.5); float nx=tripNext.w*smoothstep(3.2,1.6,length(P-tripNext.xyz)); c=mix(c,mix(vec3(.18,1.45,1.35),vec3(2.1,1.9,.30),nx),rim*mix(.80,1.,nx)*(1.-solid)); }
       // trails lie behind the cat and thin out over close ground; edges keep a fine light line so that ledges read
-      c+=tr.rgb*mix(.0,1.15,smoothstep(.4,6.,dc))*(1.-.35*sk);
-      c+=(tripPal[3]*.5+.5)*line*.34*smoothstep(.25,.8,tripL)*smoothstep(1.2,3.,dc)*smoothstep(45.,18.,z);
-      c+=(tripRainbow(z*.05-tripT*.2)*.5+.35)*wet*.55; c=mix(c,tripRainbow(ra*.477+tripT*.12)*1.5+.15,kLine*tripPeak);
+      c+=tr.rgb*safe*(1.-.35*sk);
+            c+=(tripRainbow(z*.05-tripT*.2)*.5+.35)*wet*.55; c=mix(c,tripRainbow(ra*.477+tripT*.12)*1.5+.15,kLine*tripPeak);
       // its light: the picture sinks a little round the cat so that colour can glow there. A bright seam on the outline keeps the shape readable, currents of colour run along it and wisps rise from it
       aF*=smoothstep(.0012,.0075,aD); /* around the cat, never over it */ if(aF>.001){ float ang=atan(aq.x,aq.y)*.15915, h_=ang+aD*1.5-tripT*.11+aN*.45; vec3 h1=tripRainbowAll(h_), h2=tripRainbowAll(h_+.16+.1*sin(tripT*.5)); float px=uTexel.y*${AW.toFixed(2)}/uAura.w, seam=smoothstep(max(2.6*px,.013),max(.7*px,.002),aD), wisp=smoothstep(-.10,.42,aN+.10*aq.y)*exp(-aD/.10);
-        float g_=exp(-aD/.042); c*=1.-aF*(.62*exp(-aD/.09)); c+=aF*(h1*(g_*.95+wisp*.70)+h2*aR*1.05); c=mix(c,h1*1.55+.30,aF*seam*.92); }
+        float g_=exp(-aD/.042); c*=1.-aF*(.74*exp(-aD/.13)); c+=aF*(h1*(g_*.95+wisp*.70)+h2*aR*1.05); c=mix(c,h1*1.55+.30,aF*seam*.92); }
       gl_FragColor=vec4(max(c,0.),1.); }`, { tMap: T(), tTrail: T(), tAura: { value: rtAura[2].texture }, uAura });
 
   // --- develop
@@ -224,7 +227,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       c*=uExposure*(1.+.04*tripL);
       float l=dot(c,vec3(.2126,.7152,.0722)); c*=mix(uShadowTint,uHighTint,smoothstep(.02,.9,l/(l+.35)));    // cool shadows, amber lights
       float v=1.-uVig*smoothstep(.12,1.15,r2*1.15); c*=v*mix(vec3(1.),vec3(1.02,.99,.95),r2);
-      c=${gfx.aces ? 'aces' : 'agx'}(c,uSat+.58*tripL,uContrast+.42*tripL);
+      c=${gfx.aces ? 'aces' : 'agx'}(c,uSat+(1.1*tripMotion-.68)*tripL,uContrast+(.72*tripMotion-.42)*tripL);   /* gentle: watercolours, strong: neon */
       c=mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
       vec2 gp=floor(gl_FragCoord.xy/max(1.,uTexel.x>0.?1.:1.)); float g=h12(gp+uFrame*17.31)+h12(gp.yx*1.37+uFrame*9.17+41.)-1.; float gl=dot(c,vec3(.3,.6,.1));
       c+=g*uGrain*(1.-.72*gl)*smoothstep(-.05,.12,gl); gl_FragColor=vec4(c,1.); ${gfx.only === 'ao' && AO ? 'gl_FragColor=vec4(vec3(joint(tAO,linZ(texture2D(tDepth,vUv).r)).r),1.);' : gfx.only === 'vol' && VOL ? 'gl_FragColor=vec4(sqrt(joint(tVol,linZ(texture2D(tDepth,vUv).r)).rrr*uVol),1.);' : ''} }`,
