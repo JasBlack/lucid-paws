@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { Geo, V, at, rng, smooth, lerp, sat, damp, TAU, hex } from './lib.js';
 import { Inst, GOLD, BENDS, PATTERNS } from './gad.js';
 import { smallFish } from './trail.js';
+import { loadRelic } from '../../world/relic-model.js';
 const PI = Math.PI;
-function bowlGeo(lo, eaten) {
-  const g = new Geo(), R = rng(12), B = { col: GOLD, m: [1, .20, 0, 0] }, N = lo ? 26 : 44, H = .02;
+function bowlGeo(lo, eaten, rug) {
+  const g = new Geo(), R = rng(12), B = { col: eaten ? [.80, .90, .92] : GOLD, m: eaten ? [0, .16, 0, 0] : [1, .20, 0, 0] }, N = lo ? 26 : 44, H = .02;
+  if (!rug) {
   // outside with the engraved band, rolled rim, inside
   const out = [[.150, 0], [.170, .008], [.172, .020], [.150, .034], [.215, .058], [.285, .105], [.325, .160], [.338, .205]]; g.lathe(out.map(([r, y]) => [r, y + H]), N, { ...B, x: (u, v, p) => [u, p.y - H, Math.hypot(p.x, p.z), 3] });
   g.tube(Array.from({ length: N + 1 }, (_, i) => V(Math.cos(i / N * TAU) * .340, .208 + H, Math.sin(i / N * TAU) * .340)), .013, lo ? 5 : 8, { ...B, closed: true, x: [0, 1, 0, 0] });
@@ -18,6 +20,7 @@ function bowlGeo(lo, eaten) {
   if (eaten) { F(.10, 1.0, .135, .6, 0, 1.4, 1.3, S); F(.52, 4.1, .012, 2.4, 0, 1.45, 1.2, O); } else for (const [r, n, y] of rings) for (let i = 0; i < n; i++) { const a = i / n * TAU + R() * .3 + r * 7; F(r, a, y + R() * .012, -a + (i % 2 ? 1 : -1) * (.55 + .5 * R()) + PI / 2, -.12 + .3 * R(), (R() - .5) * 2.2 + (i % 3 ? 0 : 1.4), 1.35 + .35 * R(), [S, S, O, K][i % 4]); }
   if (!eaten) { F(.10, 2.2, .365, .7, -1.15, .3, 1.55, S); F(.20, 4.4, .315, 2.2, 1.0, .4, 1.5, O); F(.24, .5, .305, -.9, -.95, -.3, 1.45, S); }   // three that dive in or look out
   for (let i = 0; i < 2; i++) { const a = 5.4 + i * .32, m = at(Math.cos(a) * .285, .245 + H, Math.sin(a) * .285, 0, -a, .55 + i * .1); g.surf(3, lo ? 10 : 16, (u, v, o) => o.set(Math.cos(v * TAU) * .060 * u, .004, Math.sin(v * TAU) * .060 * u), { mat: m, col: (u) => u > .8 ? [.80, .92, .03] : u > .6 ? [.97, 1, .85] : [.86, 1, .16], m: [0, .25, 0, 0], ao: .95 }); }   // lemon
+  }
   // kilim
   const kn = lo ? 30 : 48, RK = .80; g.surf(6, kn, (u, v, o) => { const r = RK * u; return o.set(Math.cos(v * TAU) * r, .013 + .004 * Math.sin(v * TAU * 5) * u * u - (u > .98 ? .010 : 0), Math.sin(v * TAU) * r); }, { col: [1, 1, 1], m: [0, .95, 0, 0], flip: true, x: (u, v) => [u, v, 0, 4], ao: u => u < .24 ? .45 : u < .4 ? .8 : 1 });
   const nt = lo ? 40 : 72; for (let i = 0; i < nt; i++) { const a = i / nt * TAU, e = .10 * (R() - .5), k = g.verts, c = V(Math.cos(a), 0, Math.sin(a)), t = V(-c.z, 0, c.x), l = RK + .055 + .02 * R(); for (const [r, w] of [[RK - .01, -.012], [RK - .01, .012], [l, .017 + e], [l, -.017 + e]]) g.vert(V().copy(c).multiplyScalar(r).addScaledVector(t, w).setY(r > RK ? .004 : .010), V(0, 1, 0), { col: hex(i % 2 ? 0xffffff : 0xff2f5e), m: [0, .95, 0, 0], x: [0, 0, 0, 0] }); g.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
@@ -27,16 +30,17 @@ PATTERNS.push(/* glsl */`if(id==3.){ float a=vX.x, y=vX.y; vec2 hq=vec2(a*46.,y*
   if(id==4.){ float r=vX.x, a=vX.y; vec3 R_=vec3(.80,.018,.075), I_=vec3(.004,.022,.40), C_=vec3(.90,.92,.96), G_=vec3(.72,.88,.04), T_=vec3(.012,.50,.48); col=R_; float n=24.; float z=abs(fract(a*n)-.5)*2.; float w=max(fwidth(r)*1.2,.004); 
     #define BAND(lo_,hi_) (smoothstep(lo_-w,lo_+w,r)*smoothstep(hi_+w,hi_-w,r))
     col=mix(col,I_,BAND(.86,.985)); col=mix(col,C_,BAND(.86,.985)*smoothstep(.5+.2,.5-.2,(abs((r-.922)/.062))+z)); col=mix(col,C_,BAND(.825,.86)); col=mix(col,mix(R_,G_,step(z,.5)),BAND(.70,.825)*step((r-.70)/.125,z)); col=mix(col,T_,BAND(.70,.825)*step(z,(r-.70)/.125)); col=mix(col,C_,BAND(.67,.70)); float z2=abs(fract(a*12.)-.5)*2.; float d=abs(r-.54)/.13+z2; col=mix(col,I_,BAND(.41,.67)*step(d,1.)); col=mix(col,C_,BAND(.41,.67)*step(d,.72)); col=mix(col,R_,BAND(.41,.67)*step(d,.42)); col=mix(col,C_,BAND(.38,.41)); col=mix(col,I_,step(r,.38)); float weave=crN(vec3(r*190.,a*560.,3.)); float th=.5+.5*sin(r*520.); col*=.72+.40*weave+.10*th*smoothstep(1.5,.3,fwidth(r)*520.); rough=.95; }`);
+// dish: the modelled feast, on the bare rug (I3). The gold bowl stands in until it is loaded
 export function createBowl(env) {
-  const list = []; let I = null, I2 = null, T = 0; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V(0, 1, 0), one = V(1, 1, 1), p = V(), R = rng(77), st = Array.from({ length: 9 }, () => [R(), R(), R()]), dark = 1 - Math.min(1, env.world?.level?.env ?? 1);
+  const list = []; let I = null, I2 = null, I3 = null, T = 0, dish = null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V(0, 1, 0), one = V(1, 1, 1), p = V(), R = rng(77), st = Array.from({ length: 9 }, () => [R(), R(), R()]), dark = 1 - Math.min(1, env.world?.level?.env ?? 1);
   return { list, get active() { return list.length > 0; }, clear() { list.length = 0; if (I) { I.begin(); I.end(); } },
-    add(pos, yaw = 0) { I ||= new Inst(env, bowlGeo(env.lo), 1, { name: 'bowl' }); const h = { pos: V().copy(pos), yaw, near: 0, done: 0, was: 0, next: 0, eaten: false, set(o) { if (o.eaten !== undefined) { h.eaten = o.eaten; if (h.eaten) I2 ||= new Inst(env, bowlGeo(env.lo, true), 1, { name: 'bowl2' }); } if (o.pos) h.pos.copy(o.pos); if (o.yaw !== undefined) h.yaw = o.yaw; if (o.near !== undefined) h.near = sat(o.near); if (o.done !== undefined) h.done = sat(o.done); } }; list.push(h); return h; },
-    update(dt, time, ctx) { T += dt; I.begin(); I2?.begin(); const cam = ctx.camera?.position, S = env.sprites; for (const h of list) { const d = cam ? cam.distanceTo(h.pos) : 5; if (d < 75) (h.eaten ? I2 : I).put(M.compose(h.pos, Q.setFromAxisAngle(UP, h.yaw), one)); else if (d > 160) continue;
+    add(pos, yaw = 0) { I ||= new Inst(env, bowlGeo(env.lo), 1, { name: 'bowl' }); if (!dish) { dish = new THREE.Group(); dish.visible = false; env.group.add(dish); I3 = new Inst(env, bowlGeo(env.lo, false, true), 1, { name: 'rug' }); loadRelic('feast', { lo: env.lo, trip: env.trip, glow: .10 + .25 * dark }).then(o => { o.scale.setScalar(.56); o.position.y = .012; dish.add(o); }).catch(e => console.warn('feast', e)); } const h = { pos: V().copy(pos), yaw, near: 0, done: 0, was: 0, next: 0, eaten: false, set(o) { if (o.eaten !== undefined) { h.eaten = o.eaten; if (h.eaten) I2 ||= new Inst(env, bowlGeo(env.lo, true), 1, { name: 'bowl2' }); } if (o.pos) h.pos.copy(o.pos); if (o.yaw !== undefined) h.yaw = o.yaw; if (o.near !== undefined) h.near = sat(o.near); if (o.done !== undefined) h.done = sat(o.done); } }; list.push(h); return h; },
+    update(dt, time, ctx) { T += dt; I.begin(); I2?.begin(); I3?.begin(); if (dish) dish.visible = false; const cam = ctx.camera?.position, S = env.sprites; for (const h of list) { const d = cam ? cam.distanceTo(h.pos) : 5; if (d < 75) { const full = !h.eaten && dish?.children.length; if (full) { dish.visible = true; dish.position.copy(h.pos); dish.rotation.y = h.yaw; } (h.eaten ? I2 : full ? I3 : I).put(M.compose(h.pos, Q.setFromAxisAngle(UP, h.yaw), one)); } else if (d > 160) continue;
         if (h.done > .001) { if (h.was <= .001) h.next = 0; h.next -= dt; if (h.next <= 0 && h.done < 1) { h.next = .16; env.burst.fish(p.copy(h.pos).setY(h.pos.y + .32), 16); } } h.was = h.done;
         const near = Math.max(h.near, h.done), far = smooth(8, 45, d), br = h.eaten ? 0 : .92 + .08 * Math.sin(T * 1.4); p.copy(h.pos).y += .30;
         // the light: a warm disc behind the bowl that grows with distance, and a slow wheel of rays; no column
         S.put(p, .75 + .052 * d, .78, 1, .10, (.24 + .30 * far + .10 * near) * br * (1 + .3 * dark), 1, T * .10, 8, -.0); S.put(p, .38 + .020 * d, .85, 1, .30, (.14 + .34 * far) * br, 1, -T * .07, 5, 0);
         if (d < 30) for (let i = 0; i < (env.lo ? 4 : 7); i++) { const q = st[i], t = (T * (.20 + .05 * q[0]) + q[1]) % 1, a = q[2] * TAU + t * 1.6; p.set(Math.cos(a) * (.13 * q[0] + .10 * t), .40 + t * .85, Math.sin(a) * (.13 * q[1] + .10 * t)).add(h.pos); S.put(p, .10 + .20 * t, .92, .97, 1, .20 * smooth(0, .18, t) * smooth(1, .35, t) * smooth(.4, 1.3, d) * lerp(1, .55, dark), 3, q[0] * 6 + t, q[0], .1); }
         for (let i = 0; i < 6; i++) { const q = st[i], t = (T * .55 + q[1] * 3 + i * .37) % 2.2, k = Math.pow(Math.max(0, Math.sin(Math.min(1, t) * PI)), 4); if (k < .02) continue; const c = Math.floor((T * .55 + q[1] * 3 + i * .37) / 2.2), a = (q[2] + c * .381) * TAU, up = (q[0] + c * .27) % 1; p.set(Math.cos(a) * (.345 - .12 * up), .21 + .15 * up, Math.sin(a) * (.345 - .12 * up)).add(h.pos); S.put(p, (.07 + .012 * d) * k, .92, 1, .40, k * (1.3 + near), 0, .4, smooth(2, 16, d), .12); } }
-      I.end(); I2?.end(); } };
+      I.end(); I2?.end(); I3?.end(); } };
 }
