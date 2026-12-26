@@ -4,7 +4,7 @@
 //   FOLD  petal, tw: how the far city curls up and winds       POST  o (offset from the cat) after the fold
 //   TILE  the live ornament, a seamless square                 ILL   the large moving illusion on walls and roofs
 //   SKY   the sky                                              LENS  how the picture itself bends away from the cat
-// Rules: nothing moves within 4.5 m of the cat, `on` grows with the distance; nothing blinks faster than the beat.
+// Rules: nothing moves within 14 m of the cat, `on` grows with the distance; nothing blinks faster than the beat.
 import * as THREE from 'three';
 const lin = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
 
@@ -124,7 +124,7 @@ export const WORLDS = {
   },
   // ------------------------------------------------------------------------------------------------ 7. inside a snowflake
   snow: {
-    hue: ['#38b6ff', '#8a4dff', '#ff7ad9', '#19dcc0'], pal: ['#0e1f5c', '#2f8fe8', '#9a6bff', '#f4ffff', '#25c9b4'], drift: ['bosphorus', 'iznik'], journeys: [[[0, 2], [15, 3], [21, 2]], [[0, 2], [9, 1], [16, 2], [25, 3]]], drip: 0, top: .24, gone: [30, 110], pad: 5,
+    hue: ['#38b6ff', '#8a4dff', '#ff7ad9', '#19dcc0'], pal: ['#0e1f5c', '#2f8fe8', '#9a6bff', '#f4ffff', '#25c9b4'], drift: ['bosphorus', 'iznik'], journeys: [[[0, 2], [15, 3], [21, 2]], [[0, 2], [9, 1], [16, 2], [25, 3]]], drip: 0, top: .24, land: .40, gone: [30, 110], pad: 5,
     SWAY: `{ vec3 u=vec3(dot(p.xz,vec2(.052,.0)),dot(p.xz,vec2(-.026,.045)),dot(p.xz,vec2(-.026,-.045)))+tripT*.045; vec3 z=abs(fract(u)-.5)*4.-1.; q.y+=on*(1.3*z.x+.9*z.y-.9*z.z); q.xz+=on*1.7*(vec2(1.,0.)*z.y+vec2(-.5,.866)*z.z+vec2(-.5,-.866)*z.x)*smoothstep(-5.,2.,q.y); }`,           // facets instead of waves
     TILE: `{ vec2 g=p*2.; float w=aa*5.; vec2 qa=(fract(g)-.5)*2., qb=(fract(g+.5)-.5)*2.; float gr=.62+.38*sin(t*.33+floor(g.x)*2.+floor(g.y)*3.), gb=.62+.38*cos(t*.29+floor(g.x+.5)); float da=oIce(oRot(qa,.0),gr), db=oIce(oRot(qb*1.45,.5236),gb)/1.45; float d=min(da,db), hx=.5+.5*cos(min(length(qa),length(qb)*1.2)*26.-t*.9);
       col=mix(tripPal[4]*.55,tripPal[1],hx); col=mix(col,tripPal[2],.35*smoothstep(.0,.4,d)); col=mix(col,tripPal[0],smoothstep(.055+w,.055-w,d)); col=mix(col,tripPal[3]*1.12,smoothstep(w,-w,d-.012)); relief=smoothstep(.06,-.01,d); }`,
@@ -175,6 +175,6 @@ const hueCode = w => `{ float y=fract(x)*4.; int i=int(y); const vec3 K[4]=vec3[
 export function forWorld(id) {
   const w = WORLDS[id], cut = /\/\*@([A-Z]+)\*\//g; if (!w) return s => s;
   const slots = { KIT, HUE: hueCode(w), SWAY: w.SWAY, FOLD: w.FOLD || '', POST: w.POST || '', TILE: w.TILE, LENS: `uv+=wv*(${w.LENS});` };
-  slots.ILL = w.ILL; slots.SKY = w.SKY; slots.DEF = `#define TRIP_OWN 1\n#define TRIP_GONE0 ${w.gone[0].toFixed(1)}\n#define TRIP_GONE1 ${w.gone[1].toFixed(1)}\n#define TRIP_DRIP ${w.drip.toFixed(3)}\n#define TRIP_TOP ${(w.top || 1).toFixed(2)}\n`;
+  slots.ILL = w.ILL; slots.SKY = w.SKY; slots.DEF = `#define TRIP_OWN 1\n#define TRIP_GONE0 ${w.gone[0].toFixed(1)}\n#define TRIP_GONE1 ${w.gone[1].toFixed(1)}\n#define TRIP_DRIP ${w.drip.toFixed(3)}\n#define TRIP_TOP ${(w.top || 1).toFixed(2)}\n#define TRIP_LAND ${(w.land || .6).toFixed(2)}\n`;
   return s => s.replace(cut, (m, n) => slots[n] ?? m);
 }

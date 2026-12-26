@@ -52,11 +52,11 @@ export function createGhostPath({ world, player, col, audio, C, trip, play, G, q
   const U = { uT: { value: 0 }, uCat: { value: V() } }, m = mesh(geo, fx({ trip, mode: 'mix', side: THREE.FrontSide, uniforms: U, vp: 'attribute vec4 aA,aB; uniform float uT; uniform vec3 uCat; varying vec3 vL,vW; varying vec4 vS; varying float vTop,vI;',
     vertex: `float k=aA.w; float s=.35+.65*k; float rip=aB.x*.035*sin(length(position.xz)*9.-uT*8.); w=aA.xyz+vec3(position.x*s,(position.y-.5)*${H.toFixed(2)}+rip*step(0.,position.y),position.z*s); vL=position; vW=w; vS=vec4(k,aB.x,aB.y,aB.z); vTop=normal.y; vI=aB.w; bias=.004;`,
     fragment: /* glsl */`float k=vS.x, wn=vS.y, hot=vS.z, seed=vI; float r=length(vL.xz), a=atan(vL.z,vL.x)+uT*.12*(mod(seed,2.)*2.-1.); float px=max(fwidth(r),.002);
-      // an eight-pointed star, folded, in rings that slowly run outwards
+      // a quiet light top like every landing in a trip, with a bright rim; the eight-pointed star is only a breath on it
       float f8=abs(mod(a,.7854)-.3927); float st=r*(cos(f8)+.42*sin(f8)*2.); float run=st*4.2-uT*.35; float ring=floor(run), fr=fract(run); float id=mod(ring+seed,4.);
       vec3 T=vec3(1.,.028,.11), L=vec3(.82,1.,.045), Q=vec3(.014,.67,.64), K=vec3(.006,.033,.67); vec3 c=id<.5?T:id<1.5?L:id<2.5?Q:K; float w4=4.2*px; float line=smoothstep(.10+w4,.10,min(fr,1.-fr)); c=mix(c,vec3(1.),line*.85);
-      float pet=smoothstep(.05,-.02,abs(f8-.19)*r-.055*step(.3,r)*step(r,.86)); c=mix(c,vec3(.003,.005,.045),pet*.55);
-      float rim=smoothstep(.90,.90+px*2.,r); c=mix(c,vec3(1.7,1.9,1.95),rim*step(.5,vTop)); vec3 side=mix(vec3(.05,.9,.86),tripRainbow(a*.5+uT*.2),.55)*1.25; float top=step(.5,vTop); c=mix(side*(.6+.8*(vL.y+.5)),c*1.05,top);
+      float pet=smoothstep(.05,-.02,abs(f8-.19)*r-.055*step(.3,r)*step(r,.86)); c=mix(c,vec3(.003,.005,.045),pet*.55); c=mix(vec3(.60,.66,.74),c,.20);
+      float rim=smoothstep(.88,.88+px*2.,r); c=mix(c,mix(vec3(.18,1.45,1.35),vec3(2.1,1.9,.30),clamp(hot*1.6,0.,1.)),rim*step(.5,vTop)); vec3 side=mix(vec3(.05,.9,.86),tripRainbow(a*.5+uT*.2),.55)*1.25; float top=step(.5,vTop); c=mix(side*(.6+.8*(vL.y+.5)),c*1.05,top);
       // a wave of light along the path says which way it goes
       float wave=exp(-pow(fract(uT*.42-seed*.13)*6.-1.,2.)); c=c*.72+vec3(.5,.62,.45)*wave*.24*(1.-wn)+hot*vec3(.16,.19,.05);
       // the cat's own shadow, so that a jump can be judged

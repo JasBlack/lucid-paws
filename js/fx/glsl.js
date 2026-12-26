@@ -13,11 +13,20 @@ export const common = /* glsl */`
 #define TRIP_DRIP 1.
 #define TRIP_TOP 1.
 #endif
+#ifndef TRIP_LAND
+#define TRIP_LAND .60
+#endif
+#ifndef TRIP_GLOW
+#define TRIP_GLOW .17
+#define TRIP_PEARL .40
+#endif
+#define TRIP_CALM 16.            // metres
 uniform highp float tripL;       // level 0..1
 uniform highp float tripT;       // trip time, seconds
 uniform highp float tripMotion;  // 1, or ~0.35 for prefers-reduced-motion
 uniform highp vec3 tripCat;
 uniform highp vec4 tripWay[7];   // where the run goes next: a short chain of points, w = how sure we are
+uniform highp vec4 tripNext;     // the next landing, w = how much of it shows
 uniform highp vec3 tripSun;      // towards the sun
 uniform highp vec4 tripAxis;     // xy: the way the level runs (x,z), zw: the place it turns around (x,z)
 uniform vec3 tripPal[5];         // ink, main, counter, light, hot (linear)
@@ -26,6 +35,8 @@ uniform highp float tripPulseAge[${PULSES}]; // seconds
 uniform highp vec4 tripScene;    // weights 0..1 of the trip's scenes: x melt, y cat heads, z op-art, w hyperspace
 uniform highp float tripBeat;    // slow pulse phase in beats (unwrapped, about 0.9 per second; never flash faster than this)
 uniform highp float tripPeak;    // 0..1, the breakthrough in the middle of a trip
+// 1 in the calm zone: round the cat and on the next landing. There things stand still, look like what they are and stay quiet. The show is further out
+float tripZone(vec3 P){ float k=mix(1.35,1.,tripMotion); return max(1.-smoothstep(TRIP_CALM*.72*k,TRIP_CALM*1.35*k,length(P-tripCat)), tripNext.w*smoothstep(6.,3.,length(P-tripNext.xyz))); }
 vec3 tripRainbowAll(float x){ vec3 c=.5+.5*cos(6.28318*(x+vec3(0.,.33,.67))); return c*c*(1.15-.15*c); }   // saturated linear-light rainbow, wraps at 1
 vec3 tripRainbow(float x){ vec3 c=tripRainbowAll(x); /*@HUE*/ return c; }
 float tripTri(vec2 p, vec2 a, vec2 b, vec2 c){ vec2 e0=b-a,e1=c-b,e2=a-c,v0=p-a,v1=p-b,v2=p-c; vec2 q0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.,1.),q1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.,1.),q2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.,1.);
@@ -55,15 +66,15 @@ vec3 tripRamp(float x){ x=fract(x)*5.; float f=smoothstep(.15,.85,fract(x)); int
 #endif
 `;
 
-// vec3 tripWarp(vec3 worldPos): identity inside ~4.5 m of the cat and at level 0
+// vec3 tripWarp(vec3 worldPos): identity inside 14 m of the cat and at level 0
 export const vertexWarp = common + /* glsl */`
 #ifndef TRIP_WARP
 #define TRIP_WARP
 vec3 tripWarp(vec3 p){
   if(tripL <= .001) return p;
   vec3 q = p - tripCat; float d = length(q.xz);
-  float near = smoothstep(4.5, 26., d); near *= near;
-  if(d <= 4.5) return p;
+  float near = smoothstep(14., 52., d); near *= near;
+  if(d <= 14.) return p;
   vec2 dir = q.xz/max(d,1e-3);
   float M = tripMotion;
   // 1. kelp sway + breathing: slow travelling waves, larger higher up and further out
@@ -74,8 +85,8 @@ vec3 tripWarp(vec3 p){
   q.z += amp*cos(tripT*.53+ph*1.7+q.y*.15);
   q.y += on*h*.16*sin(tripT*.71-d*.06+ph);
   // swell: rings that roll out from the cat through roofs and walls, and walls that ripple like cloth
-  { float w = smoothstep(.12,.6,tripL)*smoothstep(5.,15.,d)*M*(.55+.45*max(tripScene.x,tripScene.y)), hh = smoothstep(-6.,1.,q.y);
-    q.y += w*hh*(.20+.010*min(d,60.))*sin(d*.42-tripT*2.3);
+  { float w = smoothstep(.12,.6,tripL)*smoothstep(15.,38.,d)*M*(.55+.45*max(tripScene.x,tripScene.y)), hh = smoothstep(-6.,1.,q.y);
+    q.y += w*hh*(.20+.010*min(d,60.))*sin(d*.42-tripT*1.6);
     q.xz += dir*w*hh*.30*sin(q.y*1.15+d*.35-tripT*1.9) + vec2(-dir.y,dir.x)*w*hh*.24*sin(q.y*.8+tripT*1.6+ph*3.); }
   /*@SWAY*/
   // 2. the far city winds up around the cat like a spiral stair
@@ -87,7 +98,7 @@ vec3 tripWarp(vec3 p){
   float petal = (.54+.46*sin(az*3.+tripT*.07*M))*(1.-.82*smoothstep(.45,.95,side));
   /*@FOLD*/
   float fold = mix(.20,.42,tripScene.x)*far*mix(.45,1.,M)*petal;
-  float s = max(d-13.,0.), r0 = min(d,13.);
+  float s = max(d-17.,0.), r0 = min(d,17.);
   float sc = 125.*(1.-exp(-s/125.)), rem = (s-sc)*(1.-smoothstep(0.,.25,fold));   // the first 125 m bend, the rest is drawn in
   float k = max(fold/76., 1e-5), a = sc*k;
   float r = r0 + sin(a)/k + rem*cos(a) - q.y*sin(a), y = (1.-cos(a))/k + rem*sin(a) + q.y*cos(a);
@@ -108,13 +119,13 @@ export function warpJS(p, u, out) {
   const L = u.tripL.value, C = u.tripCat.value, S = u.tripSun.value, M = u.tripMotion.value, T = u.tripT.value;
   const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   let qx = p.x - C.x, qy = p.y - C.y, qz = p.z - C.z; const d = Math.hypot(qx, qz);
-  if (L <= 0.001 || d < 4.5) return out.copy(p);
-  const A = u.tripAxis.value; E.near = ss(4.5, 26, d) ** 2; E.d = d; O.x = O.y = O.z = 0; own?.jsSway?.(p, O, E.near * M * ss(0.2, 0.8, L), T, A, qy);
+  if (L <= 0.001 || d < 14) return out.copy(p);
+  const A = u.tripAxis.value; E.near = ss(14, 52, d) ** 2; E.d = d; O.x = O.y = O.z = 0; own?.jsSway?.(p, O, E.near * M * ss(0.2, 0.8, L), T, A, qy);
   let dx = qx / d, dz = qz / d; const sl = Math.hypot(S.x, S.z) || 1, far = ss(0.45, 1, L);
   const az = Math.atan2(dz, dx), side = (dx * S.x + dz * S.z) / sl; E.dx = dx; E.dz = dz; E.far = far; E.tw = far * M * 0.42 * ss(24, 150, d) * Math.sin(T * 0.11 + 0.6); E.petal = (0.54 + 0.46 * Math.sin(az * 3 + T * 0.07 * M)) * (1 - 0.82 * ss(0.45, 0.95, side)); own?.jsFold?.(E, T, M, side, az, A);
   const tw = E.tw, fold = (0.20 + 0.22 * u.tripScene.value.x) * far * (0.45 + 0.55 * M) * E.petal;
-  const s = Math.max(d - 13, 0); let r = d, y = qy;
-  if (fold >= 0.002) { const sc = 125 * (1 - Math.exp(-s / 125)), rem = (s - sc) * (1 - ss(0, 0.25, fold)), k = fold / 76, a = sc * k; r = Math.min(d, 13) + Math.sin(a) / k + rem * Math.cos(a) - qy * Math.sin(a); y = (1 - Math.cos(a)) / k + rem * Math.sin(a) + qy * Math.cos(a); }
+  const s = Math.max(d - 17, 0); let r = d, y = qy;
+  if (fold >= 0.002) { const sc = 125 * (1 - Math.exp(-s / 125)), rem = (s - sc) * (1 - ss(0, 0.25, fold)), k = fold / 76, a = sc * k; r = Math.min(d, 17) + Math.sin(a) / k + rem * Math.cos(a) - qy * Math.sin(a); y = (1 - Math.cos(a)) / k + rem * Math.sin(a) + qy * Math.cos(a); }
   const c = Math.cos(tw), n = Math.sin(tw);
   O.x += (c * dx - n * dz) * r; O.y += y; O.z += (n * dx + c * dz) * r; own?.jsPost?.(O, E, T, M, A);
   return out.set(C.x + O.x, C.y + O.y, C.z + O.z);
@@ -193,13 +204,14 @@ void tripSurface(inout vec3 alb, inout float rough, inout float metal, inout vec
   vec2 g = tripGrowth(P);
   float dc = length(P-tripCat);
   float lum = dot(alb, vec3(.2126,.7152,.0722));
-  float calm = mix(.45,1.,smoothstep(.35,2.0,dc));         // quieter right around the cat
+  float zone = tripZone(P), top = smoothstep(.50,.78,Ng.y)*smoothstep(-6.,-3.,P.y-tripCat.y), land = zone*top*smoothstep(.10,.50,tripL);   // land: what paws can stand on soon
+  float calm = mix(1.,.16,zone);
   float NV = clamp(dot(N,V),0.,1.);
   // the way on: surfaces ahead that paws can use go quiet, and light runs along them
   float way=0., wayS=0., wide=0.;
   if(Ng.y>.3 && dc<26. && tripWay[0].w>.01){ float bd=9.; for(int i=0;i<6;i++){ vec3 a=tripWay[i].xyz, b=tripWay[i+1].xyz-a, q=P-a; float h=clamp(dot(q,b)/max(dot(b,b),1e-3),0.,1.); q-=b*h; float dd=length(q.xz)+3.*max(0.,abs(q.y)-.35); if(dd<bd){ bd=dd; wayS=float(i)+h; } }
-    float w0=tripWay[0].w*smoothstep(26.,16.,dc); way=smoothstep(.80,.55,bd)*w0*smoothstep(.2,.8,dc)*smoothstep(6.,5.,wayS); wide=smoothstep(3.2,.9,bd)*w0; calm=min(calm,mix(1.,.22,wide)); }
-  if(g.x > -.09){
+    float w0=tripWay[0].w*smoothstep(26.,16.,dc); way=smoothstep(.44,.34,bd)*w0*smoothstep(1.1,2.2,dc)*smoothstep(6.,5.,wayS); wide=smoothstep(3.2,.9,bd)*w0; calm=min(calm,mix(1.,.22,wide)); }
+  if(g.x > -.09 && land < .97){
     // which ornament lives where: slow continents that migrate over the city
     float c = tripNoise(P*.11+vec3(tripT*.035,0.,-tripT*.028)) + tripNoise(P*.37)*.16 - .08;
     float wG = smoothstep(.41,.46,c)*smoothstep(.66,.61,c)+ smoothstep(.36,.31,c), wO = smoothstep(.61,.66,c), wR = clamp(1.-wG-wO,0.,1.);
@@ -232,6 +244,7 @@ void tripSurface(inout vec3 alb, inout float rough, inout float metal, inout vec
     // the old material stays inside the new one: its light and dark detail modulates the ornament
     float keep = clamp(lum/.28, .18, mix(1.,1.75,smoothstep(.4,1.,TRIP_TOP)));
     vec3 na = pat*mix(1.,keep,.42)*mix(.50,1.60*TRIP_TOP,smoothstep(.25,.8,Ng.y))*mix(1.,1.18,wide);   // tops read lighter than walls: that is where paws can land
+    na *= mix(1.,.50,zone*(1.-top));                       // walls close by stay deep, so that the floor is what is light
     float cov = smoothstep(0.,.035, g.x+adv*.085-.02);   // straps and veins run ahead, the fields fill in behind them
     float k = cov*mix(.92,1.,calm)*mix(.70,1.,smoothstep(.15,.8,tripL));
     alb = mix(alb, na*1.15, k); rough = mix(rough, rgh, k*.85); rough = max(rough, .5*smoothstep(8.,30.,vdist)); metal *= 1.-k*.7;
@@ -241,9 +254,14 @@ void tripSurface(inout vec3 alb, inout float rough, inout float metal, inout vec
     #endif
     emis += na*k*(.03+.06*smoothstep(.4,1.,tripL));       // glaze holds a little light in the shade
   }
-  if(way>.002){ float k=smoothstep(.12,.45,tripL), run=.5+.5*cos(6.28318*(wayS*1.5-tripT*.9)); run*=run; vec3 rc=tripRainbow(wayS*.17-tripT*.12); alb=mix(alb,rc*.9+.12,way*k*.94); emis+=rc*way*k*(.26+.50*run); rough=mix(rough,.35,way*k); relief*=1.-way*k; }
+  // every landing close by looks the same in every level: a plain light floor that still shows its own planks and tiles. The next one wears a slow ring of light
+  if(land>.002){ vec3 fl=mix(vec3(.95),tripPal[3],.30)*TRIP_LAND*(.78+.24*clamp(lum/.30,0.,1.2)); { vec3 pe=tripRainbow(dot(P.xz,vec2(.037,.026))+.10*sin(P.x*.31+P.z*.23)-tripT*.018); fl*=mix(vec3(1.),pe/max(dot(pe,vec3(.2126,.7152,.0722)),.12),TRIP_PEARL); }      // mother of pearl: hue only, no pattern in light and dark
+    alb=mix(alb,fl,land); rough=mix(rough,.85,land); metal*=1.-land; relief*=1.-land; emis*=1.-land; emis+=fl*land*TRIP_GLOW; }
+  if(tripNext.w>.01 && Ng.y>.4){ float r=length(P.xz-tripNext.xz), on=tripNext.w*smoothstep(.9,.4,abs(P.y-tripNext.y))*smoothstep(.1,.5,tripL), w=max(fwidth(r),.004), sz=mix(1.,2.,smoothstep(5.,15.,dc)), R=.42+.34*(1.-fract(tripT*.42)); r/=sz; vec3 nc=vec3(1.,.93,.25);
+    float a=smoothstep(.075+w,.045,abs(r-.42))+.75*smoothstep(.045+w,.015,abs(r-R))*fract(tripT*.42); alb=mix(alb,nc*.75,min(1.,a)*on); emis+=nc*(a*.85+.16*smoothstep(1.5,.2,r))*on; }
+  if(way>.002){ float k=smoothstep(.12,.45,tripL), run=.5+.5*cos(6.28318*(wayS*.8-tripT*.45)); vec3 rc=tripRainbow(wayS*.17-tripT*.06); alb=mix(alb,rc*.8+.05,way*k*.90); emis+=rc*way*k*(.10+.22*run); rough=mix(rough,.5,way*k); }
   // growing front: thin bright shoots
-  emis += (tripPal[2]*.9+tripPal[4]*.35)*g.y*calm;
+  emis += (tripPal[2]*.9+tripPal[4]*.35)*g.y*mix(1.,.35,zone);
   #ifdef TRIP_OWN
   lum = min(lum, .12+.5*TRIP_TOP);   // white walls and snow would answer the next two with pure white
   #endif
