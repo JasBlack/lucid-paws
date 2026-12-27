@@ -8,10 +8,10 @@
 #   tools/video/build.sh all                      everything
 # CUT=long (default) or short: which of the two films (CUTS in shots.js). `frames` films the shots of both, whole
 # TALL=1 makes the upright film, 1080x1920, in a folder of its own
-# W=1920 picture width (640 for a rough cut), Q=med picture quality, CRF=16, OUT=where the film goes, RUN=prefix for browser commands, SONG=the original recording of the song (CREDITS.md)
-export CUT=${CUT:-long}; set -e; cd "$(dirname "$0")/../.."; W=${W:-1920}; Q=${Q:-med}; JOBS=${JOBS:-2}; if [ -n "$TALL" ]; then [ $W = 1920 ] && W=1080; H=$((W * 16 / 9)); D=tmp/video/tall$W; OUT=${OUT:-tmp/video/lucid-paws-$CUT-9x16.mp4}; TALL=tall; else H=$((W * 9 / 16)); D=tmp/video/$W; OUT=${OUT:-tmp/video/lucid-paws-$CUT-16x9.mp4}; fi; mkdir -p $D
+# W=1920 picture width (640 for a rough cut), Q=med picture quality, FRAMES=folder of the pictures, CRF=16, OUT=where the film goes, RUN=prefix for browser commands, SONG=the original recording of the song (CREDITS.md)
+export CUT=${CUT:-long}; set -e; cd "$(dirname "$0")/../.."; W=${W:-1920}; Q=${Q:-med}; JOBS=${JOBS:-2}; if [ -n "$TALL" ]; then [ $W = 1920 ] && W=1080; H=$((W * 16 / 9)); D=tmp/video/tall$W; OUT=${OUT:-tmp/video/lucid-paws-$CUT-9x16.mp4}; TALL=tall; else H=$((W * 9 / 16)); D=tmp/video/$W; OUT=${OUT:-tmp/video/lucid-paws-$CUT-16x9.mp4}; fi; D=${FRAMES:-$D}; mkdir -p $D
 all() { node --input-type=module -e "import { SHOTS } from './tools/video/shots.js'; console.log(SHOTS.map(s => s.id).join('\n'))"; }
-ids() { node --input-type=module -e "import { film } from './tools/video/shots.js'; console.log(film('$CUT').shots.map(s => [s.id, Math.round(s.len * 30), Math.round(s.off * 30)].join(' ')).join('\n'))"; }   # shot, frames, first frame
+ids() { node --input-type=module -e "import { film, SHOTS } from './tools/video/shots.js'; console.log(film('$CUT').shots.map(s => { const o = Math.round(s.off * 30), n = Math.round(SHOTS.find(q => q.id === s.id).len * 30); return [s.id, Math.min(Math.round(s.len * 30), n - o), o].join(' '); }).join('\n'))"; }   # shot, frames, first frame
 song() { node --input-type=module -e "import { film } from './tools/video/shots.js'; console.log(film('$CUT').song.map(p => p.join('-')).join(','))"; }
 frames() { local want=${1:-all}; all | while read -r s; do [[ $want == all || ,$want, == *,$s,* ]] && echo "$s"; done | xargs -P "$JOBS" -I{} sh -c "$RUN node tools/video/record.cjs {} w=$W q=$Q out=$D $TALL ${2:-} || echo 'FAILED {}'"; }
 words() { $RUN node tools/video/overlay.cjs $D $D/words-$CUT $W - $TALL; }
