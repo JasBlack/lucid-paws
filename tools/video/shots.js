@@ -9,6 +9,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const noFish = g => { for (const f of g.world.fish || []) { f.got = true; if (f.object) f.object.visible = false; } g.C.trail?.clear(); };
 // dresses the player's cat in exactly these things
 export const put = (g, L) => { g.robe.all = true; g.wears.pick(''); for (const w of L) g.wears.pick(w); g.wear(); };
+// a trip that is in full bloom from the first frame: sec seconds of it have passed already
+const BLOOM = (i = 0, sec = 9) => g => { const c = g.world.catnip[i] || {}; g.startTrip(c); g.player.trip = 1; for (let k = 0; k < sec * 10; k++) { g.trip.setLevel(1); g.trip.update(.1, { cat: g.player.P, vel: g.player.v, camera: g.camera }); } g.trip.live?.warm?.(700); g.renderer.setRenderTarget(null); };
 // tall: what is different in the upright film (9:16)   cat, wear: who runs, and in what
 export const SHOTS = [
   // ---- 0 to 8: what is this
@@ -25,8 +27,15 @@ export const SHOTS = [
   { id: 'zoom', level: 'night', from: 'silk dash', to: 'weavers gap', len: 3, zoom: 1, rate: [[0, 1], [1.25, .5]], do: { 'silk dash': { boost: 1 } }, cam: { yaw: .1, pitch: .16, dist: 1.05, fov: 62, up: .24, soft: 40 }, say: [{ keys: 'Shift', text: 'Zoomies', at: 0 }] },
   { id: 'catch', level: 'balloons', from: 'soft landing', to: 'eye of the needle', len: 3, skip: 5.6, reflex: CATCH, say: [{ keys: 'F', text: 'Pounce', sub: 'Catch the thief', at: 0 }] },
   // ---- 24 to 30: the catnip
-  // the lane of the catnip in Seagull Domes, a moment after the basket: a pillar of light on every next cap
-  { id: 'trip', level: 'domes', from: 'first cap', to: 'down to the towels', len: 6, lead: 1.2, skip: .7, trip: 1, setup: g => g.startTrip(g.world.catnip[0]), music: { trip: 1 }, say: [{ big: 'Catnip changes everything', sub: 'Follow the light', at: .3, to: 3.4 }] },
+  // the ordinary night, then the whole sky opens: the seven seconds a trip takes to rise pass in two
+  { id: 'nip1', level: 'night', from: 'lamplight leap', to: 'second glowing lane', len: 2.7, skip: .9, trip: 1, setup: g => { g.player.trip = 0; }, before(g, t) { if (t > .3 && !g.nip) { g.nip = 1; g.startTrip(g.world.catnip[0]); } }, after(g, dt) { if (g.play.rival) { g.play.rival.on = false; g.play.rival.model.group.visible = false; } if (g.nip) { g.player.trip = Math.max(g.player.trip, Math.min(.95, (g.nt = (g.nt || 0) + dt) * .6)); for (let k = 0; k < (g.nt < 1.9 ? 3 : 0); k++) { g.trip.setLevel(1); g.trip.update(dt, { cat: g.player.P, vel: g.player.v, camera: g.camera }); } } },
+    cam: { world: 0, yaw: .3, pitch: .05, dist: 1.5, fov: 72, up: .3, soft: 24, softY: 18, aim: .22 }, music: { trip: 1 }, say: [{ big: 'Catnip changes everything', at: .3 }], tall: { cam: { world: 0, yaw: .22, pitch: .05, dist: 1.8, fov: 76, up: .3, soft: 24, softY: 18, aim: .2 }, say: [{ big: 'Catnip<br>changes everything', at: .3, y: 1385 }] } },
+  // the tower comes apart and its bricks fly off as birds
+  { id: 'nip2', level: 'tower', from: 'long run 2', to: 'long run slide', len: 2.7, skip: .3, trip: 1, zoom: 1, do: { 'long run 2': { boost: 1 } }, rate: [[0, 1], [.4, .5]], setup: BLOOM(0, 8), cam: { yaw: .3, pitch: .05, dist: 1.25, fov: 74, up: .3, soft: 40, softY: 16, aim: .24 }, tall: { cam: { yaw: .1, pitch: .05, dist: 1.7, fov: 76, up: .3, soft: 40, softY: 16, aim: .2 } }, music: { trip: 1 }, say: [] },
+  // up on warm air, between balloons with faces
+  { id: 'nip3', level: 'balloons', from: 'big burner', to: 'big burner', len: 2.7, skip: .5, trip: 1, setup: BLOOM(0, 8), cam: { yaw: .4, pitch: .05, dist: 1.35, fov: 74, up: .3, soft: 18, softY: 12, aim: .25 }, tall: { cam: { yaw: .4, pitch: .05, dist: 1.8, fov: 76, up: .3, soft: 18, softY: 12, aim: .2 } }, music: { trip: 1 }, say: [] },
+  // up a wall that looks back
+  { id: 'nip4', level: 'night', from: 'swing over Tinker Lane', to: 'chimney step', len: 2.7, skip: 1.25, trip: 1, setup: BLOOM(0, 14), rate: .8, cam: { yaw: .5, pitch: .02, dist: 1.4, fov: 74, up: .3, soft: 18, softY: 16, aim: .3 }, tall: { cam: { yaw: .35, pitch: .02, dist: 1.8, fov: 76, up: .3, soft: 18, softY: 16, aim: .25 } }, music: { trip: 1 }, say: [] },
   // ---- 30 to 49: the places
   { id: 'market', cat: 'huysuz', wear: ['ruff', 'sneaker'], level: 'market', from: 'silver gap', to: 'greengrocer', len: 2.7, skip: 1.4, say: [{ place: 'Grand Bazaar', at: 0, color: 'var(--turq)' }] },
   { id: 'harbour', cat: 'benek', wear: ['sailor', 'bowtie'], level: 'harbour', from: 'permission to board', to: 'first buoy', len: 2.7, skip: 1.25, say: [{ place: 'Morning Catch', at: 0 }] },
@@ -43,7 +52,7 @@ export const SHOTS = [
     async before(g, t) { const k = Math.min(3, Math.floor(t / 1.35 + 1e-3)); if (t > 0 && k !== g.sit) { g.sit = k; put(g, this.sits[k]); await sleep(900); g.C.burst.confetti?.(g.B.clone().setY(g.B.y + .34), 16); } },
     after(g, dt) { g.player.idleT = 0; g.player.P.x = g.B.x; g.player.P.z = g.B.z; if (g.play.rival) { g.play.rival.on = false; g.play.rival.model.group.visible = false; } },
     fly(c, t, g, { V }) { const e = Math.min(1, Math.max(0, t / 5.4)), up = window.TALL, q = Math.max(0, Math.min(1, (t - 3.5) / 1.2)), a = -.5 + .75 * e + .95 * q * q * (3 - 2 * q), d = (up ? 1.3 : .82) + .22 * q, m = g.B.clone().addScaledVector(g.F0, .02); c.position.copy(m).addScaledVector(g.F0, Math.cos(a) * d).addScaledVector(g.S0, Math.sin(a) * d).add(V(0, .33, 0)); c.lookAt(m.x, m.y + (up ? .13 : .17), m.z); if (c.fov !== 42) { c.fov = 42; c.updateProjectionMatrix(); } },
-    say: [{ big: '31 things<br>to win', sub: 'You choose<br>what to wear', at: .15, x: 96, y: 330, size: 96 }], tall: { say: [{ big: '31 things to win', sub: 'You choose what to wear', at: .15 }] } },
+    say: [{ big: 'Win new<br>outfits', sub: 'You choose<br>what to wear', at: .15, x: 96, y: 330, size: 96 }], tall: { say: [{ big: 'Win new outfits', sub: 'You choose what to wear', at: .15 }] } },
   // all twelve cats run at the camera, side by side: past their faces first, then the whole gang
   { id: 'cats', level: 'golden', from: 'low wall up', hold: 1, spot: [5.3, 23.4, -88.1, 4.71], len: 6, skip: .35, rate: .3, async setup(g, { V, THREE }) {
       const { loadCatData, CatModel, CATS } = await import(location.origin + '/js/cat.js'), { CatRig } = await import(location.origin + '/js/catrig.js'), data = await loadCatData(), [x, y, z, turn] = this.spot, p = V(x, y, z), f = V(Math.cos(turn), 0, Math.sin(turn)), s = V(-f.z, 0, f.x), q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(-f.x, -f.z));
@@ -62,9 +71,11 @@ export const SHOTS = [
     say: [{ end: 'Play free in your browser', url: 'lucid.jas.black', at: .1, hold: 1 }] },
 ];
 
-// The two films, cut from the same shots: [shot, seconds, from which second of the shot, other words].  song: which parts of the recording play, in seconds. It runs at 89 beats a minute, a bar is 2.696 s, and every join is on the beat
-const CUTS = {
-  long: { song: [[.05, 43.42], [32.635, 53.55], [58.80, 64.6]], shots: [['hook', 3], ['title', 2], ['goal', 3], ['run', 2], ['jump', 3], ['trick', 3], ['slide', 2], ['zoom', 3], ['catch', 3], ['trip', 6], ['dress', 5.4], ['market', 2.7], ['harbour', 2.7], ['king', 4], ['snow', 2.7], ['tram', 2.7], ['galata', 2.7], ['bigred', 2.7], ['dream', 2.7], ['cats', 6], ['end', 5.7]] },
-  short: { song: [[3, 13.78], [24.57, 37.39], [58.80, 64.6]], shots: [['hook', 2.7], ['title', 2.7], ['goal', 2.7], ['trick', 2.7], ['trip', 5.4], ['dress', 4.05, 1.35], ['cats', 3.4, 2.6], ['end', 5.2]] },
+// The two films, cut from the same shots: [shot, beats, from which second of the shot, other words].  song: which parts of the recording play, in seconds; first: when its first beat comes.
+// It runs at 89 beats a minute, and every cut and every join is on a beat
+const BEAT = .67391, CUTS = {
+  long: { song: [[.05, 43.42], [32.635, 53.55], [58.80, 64.6]], first: .252, shots: [['hook', 4], ['title', 3], ['nip1', 4], ['nip2', 4], ['nip3', 4], ['nip4', 4], ['goal', 4], ['run', 3], ['jump', 4], ['trick', 4], ['slide', 3], ['zoom', 4], ['catch', 4], ['dress', 8], ['market', 4], ['king', 6], ['snow', 4], ['tram', 4], ['galata', 4], ['bigred', 4], ['dream', 4], ['cats', 8], ['end', 0]] },
+  short: { song: [[3, 13.78], [24.57, 37.39], [58.80, 64.6]], first: 0, shots: [['hook', 4], ['title', 3], ['nip1', 4], ['nip2', 2, .5], ['nip3', 2, .8],
+    ['run', 2, .3], ['jump', 2, .85, [{ keys: 'Space', text: 'Jump', at: 0 }]], ['trick', 2, .2], ['slide', 2, .5], ['zoom', 2, 0], ['catch', 2, .95], ['dress', 4, 1.35], ['cats', 4, 3.3], ['end', 0]] },
 };
-export const film = (name = 'long') => { const c = CUTS[name]; return { song: c.song, shots: c.shots.map(([id, len, off = 0, say]) => { const s = SHOTS.find(q => q.id === id); const cut = L => L?.map(c => off ? { ...c, at: Math.max(c.cats ? 0 : .15, (c.at ?? .1) - off), ...(c.to ? { to: c.to - off } : {}) } : c); return { ...s, len, off, say: say || cut(s.say), tall: s.tall && { ...s.tall, say: cut(s.tall.say) } }; }) }; };
+export const film = (name = 'long') => { const c = CUTS[name], f = x => Math.round(x * 30) / 30, whole = c.song.reduce((n, p) => n + p[1] - p[0], 0); let at = c.first, was = 0; return { song: c.song, shots: c.shots.map(([id, beats, off = 0, say]) => { const s = SHOTS.find(q => q.id === id); at += beats * BEAT; off = f(off); const to = beats ? f(at) : f(Math.min(whole, was + s.len)), len = f(Math.min(to - was, s.len - off)); was = f(was + len); const cut = L => L?.map(c => off ? { ...c, at: Math.max(c.cats ? 0 : .1, (c.at ?? .1) - off), ...(c.to ? { to: c.to - off } : {}) } : c); return { ...s, len, off, say: say || cut(s.say), tall: s.tall && { ...s.tall, say: cut(s.tall.say) } }; }) }; };
