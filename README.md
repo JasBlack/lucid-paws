@@ -14,7 +14,8 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 - Twelve cats, each with a power of its own
 - A different catnip trip in almost every level, with paths that only exist while it lasts
 - Two bosses: the Gull King and Kartopu the snowball
-- A dare every day, a challenge every week, cat crimes, hats, glasses, a ruff and a jet pack
+- A dare every day, a challenge every week and 32 cat crimes
+- A wardrobe of 31 things to win, from a moustache to butterfly wings. You choose what your cat wears
 - Ghost codes: send one to a friend and let them race you
 
 ![Bosses and trips](docs/bosses-and-trips.jpg)
@@ -59,7 +60,7 @@ Off by default. [server/README.md](server/README.md) explains how to switch it o
 | `js/world/levels/` | One set of files per level |
 | `js/fx/` | Trips and sound effects made in code, and the music player |
 | `assets/music/` | Recorded public-domain music, one piece per level (see [CREDITS.md](CREDITS.md)) |
-| `assets/` | Cat model, trip statue, level pictures, and 43 objects modelled with Hyper3D Rodin (relics, landmarks, neighbours, street, things to wear) |
+| `assets/` | Cat model, trip statue, level pictures, and 55 objects modelled with Hyper3D Rodin (relics, landmarks, neighbours, street, things to wear) |
 | `server/` | Optional world leaderboard |
 | `tools/` | The robots and checks used to test the game |
 

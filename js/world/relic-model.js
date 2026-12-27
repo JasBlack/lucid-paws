@@ -5,7 +5,7 @@ export const SHAPES = ['lounge', 'trophy', 'teapot', 'tin', 'mask', 'turban'], M
 export const LANDMARKS = ['fountain', 'gull', 'spice', 'scope', 'boat', 'teller', 'snowcat', 'lucky', 'rockcat', 'moon', 'king',   // the big ones, one a level (see landmarks.js)
   'dog', 'stork', 'pelican', 'octopus', 'bather', 'crows', 'camel', 'waiter', 'dust', 'whale', 'koi', 'sphinx', 'feast', 'catnip',
   'simitcart', 'tea', 'cathouse', 'pots', 'scooter', 'gramophone'];   // the neighbours, the dreams, the dinner and the plant (see cast.js); the last six stand still (STREET in landmarks.js). All in assets/landmarks
-export const WEAR = ['specs', 'wreath', 'octohat', 'mushroom', 'ruff', 'jet'];   // things a cat can wear (see js/play/wear.js), in assets/wear
+export const WEAR = ['specs','wreath','octohat','mushroom','ruff','jet','snail','nazar','tulip','hearts','stache','goggles','bell','bowtie','wings','windup','sneaker','tailbow'];   // things a cat can wear (see js/play/wear.js), in assets/wear
 // They are alive: small movements in the vertex shader. A movement may only depend on the place q, never on the normal: the surface is cut along its texture seams and would open there. q: metres of a model one metre tall, y up, nose towards -z
 const T = { value: 0 }, BREATH = 'float b=(.5+.5*sin(uLive*1.5))*smoothstep(.08,.34,q.y); q.y+=.010*b; q.xz*=1.+.012*b;', LIVE = {
   dog: BREATH, bather: 'q.y+=.012*sin(uLive*1.2)*smoothstep(.42,.60,q.y);',

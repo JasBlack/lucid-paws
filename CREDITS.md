@@ -61,4 +61,4 @@ All of these were modelled with Hyper3D Rodin Gen-2.5 for this game, then reduce
 - The dreams: whale with a town on its back, winged sphinx, giant koi.
 - The catnip plant and the dinner at the end of every level.
 - The street, which stands quite still (`assets/landmarks`): simit cart, tea table, cat house, flower pots, scooter, gramophone. One to four of them in ten levels.
-- Things to wear (`assets/wear`, put on the cat by `js/play/wear.js`): spiral glasses, catnip wreath, court ruff, magic mushroom, clingy octopus, sardine jet.
+- Eighteen things to wear (`assets/wear`, fitted to each cat by `js/play/wear.js`): spiral glasses, heart shades, aviator goggles, moustache, catnip wreath, magic mushroom, clingy octopus, snail, tulip bonnet, blue eye crown, bell collar, bow tie, court ruff, sardine jet, butterfly wings, wind-up key, sneakers, tail bow.
