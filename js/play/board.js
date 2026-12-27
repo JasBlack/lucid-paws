@@ -3,12 +3,13 @@
 import { encode, decode, looksLikeRun, cleanName } from './ghostcode.js';
 import { weekNow, weekOf, medalOf, left, MEDALS } from './weekly.js';
 import { createRace } from './race.js';
+import { courseOf } from './meta.js';
 export const SERVER = '';                                          // for example 'https://paws.example.workers.dev'. Empty: no World tab, no requests
 const own = (() => { try { return window.self === window.top && /^https:$/.test(location.protocol); } catch { return false; } })();
 const LINK = own ? location.origin + location.pathname : 'https://claude.ai/artifact/6K7ig6nVjS2i3nY23KTjRd', KEEP = 10, GOT = 60;
 
 // how long the recorded clean run of each level takes (js/play/tracks, checked by tools/dev/online-test.mjs). The house cats' times all come from it
-export const CLEAN = { golden: 53, domes: 58.9, market: 50.7, tower: 34.5, harbour: 65.7, night: 83.5, snow: 69, tram: 53.4, balloons: 59.3, dream: 69.3, bigred: 77.4 };
+export const CLEAN = { golden: 65.4, domes: 62.7, market: 53.9, tower: 36.7, harbour: 69.9, night: 88.8, snow: 73.4, tram: 56.8, balloons: 63.1, dream: 73.7, bigred: 82.3 };
 const HOUSE = [{ id: 'golge', name: 'Gölge', cat: 'duman', k: 1.1, m: 700, say: 'The shadow. Never blinks' }, { id: 'findik', name: 'Fındık', cat: 'zeytin', k: 1.25, m: 420, say: 'Runs from the brush' }, { id: 'simit', name: 'Simit', cat: 'aslan', k: 1.5, m: 220, say: 'Only hurries for dinner' }, { id: 'karpuz', name: 'Karpuz', cat: 'sultan', k: 1.95, m: 90, say: 'Stops for every sunbeam' }];
 export const houseRuns = id => HOUSE.map(h => ({ house: true, id: h.id, name: h.name, cat: h.cat, say: h.say, ...(id === 'endless' ? { m: h.m, endless: true } : { t: Math.round((CLEAN[id] * h.k + (h.id === 'golge' ? .6 : 0)) * 10) / 10 }) }));
 // in a week they stand for the three targets
@@ -34,7 +35,7 @@ export function createOnline(X) {
   const { store, meta, LEVELS, ENDLESS, CATS, audio, DU, fmt, mood, G, E, mapNow, ghost, mk, world, play } = X, ALL = [...LEVELS, ENDLESS], nameOf = id => ALL.find(l => l.id === id)?.name || id, catOf = id => CATS.find(c => c.id === id) || CATS[0];
   const race = createRace({ mk, coats: CATS, G, world, play, own: ghost, light: X.light });
   let tab = 'board', lv = mood === 'endless' || LEVELS.some(l => l.id === mood) ? mood : 'golden', fresh = null, picks = [], open = false, sending = null, back = null, said = '', worldRows = null, last = null;
-  const runs = id => clean(store.get('runs.' + id, [])), got = () => clean(store.get('got', [])), me = () => cleanName(store.get('name', '')), clean = a => Array.isArray(a) ? a.filter(r => r && typeof r === 'object' && Number.isFinite(r.t) && CATS.some(c => c.id === r.c)) : [];
+  const runs = id => clean(store.get('runs.' + courseOf(id), [])), got = () => clean(store.get('got', [])), me = () => cleanName(store.get('name', '')), clean = a => Array.isArray(a) ? a.filter(r => r && typeof r === 'object' && Number.isFinite(r.t) && CATS.some(c => c.id === r.c)) : [];
   const val = r => r.endless ? `${Math.floor(r.m)} m` : fmt(r.t, 1), wNow = () => weekOf(weekNow(), LEVELS);
 
   // ---------------------------------------------------------------- this week's own notes: { n, runs, medal, best }, the week before is kept for one more week
@@ -80,13 +81,13 @@ export function createOnline(X) {
     last = { ...r, level: mood, week: W?.n || 0, track: ghost.save() }; const list = W ? clean(wk().runs) : runs(mood), T = [...list, r].sort((a, b) => E ? b.m - a.m : a.t - b.t); const kept = T.slice(0, KEEP); if (kept.includes(r)) fresh = r.id;
     if (W) { const w = wk(), was = w.medal, got = medalOf(W, E ? r.m : t); w.runs = kept; w.medal = Math.max(was, got); w.best = E ? Math.max(w.best || 0, r.m) : w.best ? Math.min(w.best, t) : t; store.set('wk', w); if (w.medal) { const S = store.get('stamps', {}); S[W.n] = w.medal; store.set('stamps', S); }
       $('endDiff').textContent = got ? `${MEDALS[got]} this week` : 'No stamp yet'; $('endDiff').className = got ? 'good' : ''; $('endStats').innerHTML = [0, 1, 2].map(i => `<div class="medal ${got > i ? 'got' : ''}" style="--i:${i}"><svg viewBox="0 0 24 24"><use href="#star"/></svg><b>${goal(W, i)}</b><span>${MEDALS[i + 1]}</span></div>`).join(''); end.textContent = ''; if (got > was) { say(`${MEDALS[got]} stamp`, 'for your album.'); setTimeout(() => audio.play('unlock', { vol: .7 }), 2600); } else if (got < 3) say(E ? `${Math.max(1, Math.ceil(W.goals[got] - r.m))} m` : `${Math.max(.1, t - W.goals[got]).toFixed(1)} s`, `short of ${MEDALS[got + 1].toLowerCase()}.`); lv = mood; }
-    else store.set('runs.' + mood, kept);
+    else store.set('runs.' + courseOf(mood), kept);
     for (const o of foes) { const d = E ? r.m - o.m : o.t - t; say(d > 0 ? `You beat ${o.name} by ${E ? Math.max(1, Math.round(d)) + ' m' : d.toFixed(1) + ' s'}.` : `${o.name} is still ${E ? Math.max(1, Math.round(-d)) + ' m' : (-d).toFixed(1) + ' s'} ahead.`, ''); if (d > 0) setTimeout(() => audio.play('rank', { vol: .6, n: 4 }), 1500); }
     const B = rows(mood, W?.n || 0), at = B.findIndex(q => q.id === r.id) + 1; $('boardE').textContent = at ? `${nth(at)} of ${B.length} on the board` : 'Board'; end.prepend(...L); $('share').style.display = ''; $('share').textContent = 'Challenge a friend'; $('share').onclick = share;
     const run = last; setTimeout(() => { if (last === run) encodeLast(); }, 2400); }
   const seal = (r, track) => encode({ level: r.level, cat: r.c, name: me(), t: r.t, m: r.m, score: Math.min(r.s, Math.floor(r.t * 2400)), map: r.map, week: r.week, day: Math.floor(r.d / 864e5), track });
   // the code of the run just finished; kept with its row, so it can be sent or raced later
-  function encodeLast() { if (!last) return ''; const n = me(); if (last.code && last.name === n) return last.code; if (!last.track) return ''; try { last.code = seal(last, last.track) || ''; } catch { last.code = ''; } last.name = n; const put = L => { const q = L.find(q => q.id === last.id); if (q) q.code = last.code; return L; }; if (last.week) { const w = wk(); w.runs = put(clean(w.runs)); store.set('wk', w); } else store.set('runs.' + last.level, put(runs(last.level))); return last.code; }
+  function encodeLast() { if (!last) return ''; const n = me(); if (last.code && last.name === n) return last.code; if (!last.track) return ''; try { last.code = seal(last, last.track) || ''; } catch { last.code = ''; } last.name = n; const put = L => { const q = L.find(q => q.id === last.id); if (q) q.code = last.code; return L; }; if (last.week) { const w = wk(); w.runs = put(clean(w.runs)); store.set('wk', w); } else store.set('runs.' + courseOf(last.level), put(runs(last.level))); return last.code; }
 
   // ---------------------------------------------------------------- sending a run
   const words = r => `I got ${catOf(r.c).name} ${r.level === 'endless' ? `${Math.floor(r.m)} m across Endless Roofs` : `home in ${fmt(r.t, 1)} (${nameOf(r.level)})`}. Race my ghost: ${LINK} then Race a friend, and paste this:\n${r.code}`;

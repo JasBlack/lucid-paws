@@ -17,7 +17,7 @@ const CSS = `#robe{display:none}.album.robe #album,.album.robe #menu>*{display:n
 @media(max-height:480px) and (orientation:landscape){.album.robe #robe{padding:0;align-items:stretch}#robe .slab{width:min(520px,62vw);padding:8px max(14px,env(safe-area-inset-right,0px)) 8px 14px;gap:6px 10px;box-shadow:none;grid-template:auto auto minmax(0,1fr)/1fr auto}#robe h2{font-size:22px;justify-content:flex-start}#robeC{font-size:19px}#robe .go{grid-area:1/2;padding:11px 18px 12px;font-size:16px}#robeD,#robeG{grid-column:1/3}#robeD{min-height:0;padding:6px 10px 7px}#robeD b{font-size:16px}#robeD p{font-size:17px}#robeB{grid-area:4/1;min-height:44px}}
 @media(min-width:761px) and (max-height:640px){#robe .slab{padding:12px 18px;gap:8px}#robe h2{font-size:26px}#robeD{min-height:0}}`;
 export function createWardrobe({ $, store, meta, xt, LEVELS, HATS, audio, pick, on, onWon }) {
-  const done = () => LEVELS.filter(l => meta.best(l.id)).length, T = store.get('tally', {}), n = k => T[k] || 0, name = id => LEVELS.find(l => l.id === id)?.name, crime = id => xt.got[id] ? 1 : 0, far = () => Math.floor(store.get('endless', null)?.best || 0);
+  const done = () => LEVELS.filter(l => meta.done(l.id)).length, T = store.get('tally', {}), n = k => T[k] || 0, name = id => LEVELS.find(l => l.id === id)?.name, crime = id => xt.got[id] ? 1 : 0, far = () => Math.floor(store.get('endless', null)?.best || 0);
   // id: [what to do, how far you are, how far it is]
   const RULES = {
     sneaker: ['Get home once. Any level will do', done, 1], specs: ['Eat catnip', () => n('trips'), 1], hearts: ['Pet your cat 10 times. In the menu, gently', () => n('pets'), 10], bell: ['Meow 40 times. Nobody asked you to', () => n('meow'), 40], tailbow: ['Commit 5 cat crimes', () => xt.count(), 5],

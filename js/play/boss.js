@@ -25,7 +25,7 @@ export function createBoss({ S, track, player, col, audio, C, ui, G, world, flow
 
   // ================================================================ the Gull King
   // aim (he hangs in the air, a ring closes on the place) -> lock (the ring is fixed, a little bell) -> dive -> stuck, beak first, bottom up -> free. Slide, step aside or simply stop short: all three are right
-  const AIM = 1.25, LOCK = .38, DIVE = .46, STUCK = 2.7;
+  const AIM = 1.35, LOCK = .42, DIVE = .50, STUCK = 2.7;
   // where will the cat be in `t` seconds? On the route, on something solid, with open sky above it
   // never at the edge where the cat is about to jump: then rather on the deck where it will land, so that both end up on the same boat
   const firm = q => { for (let i = 0; i < 7; i++) if (track.mode(q + i * .1) !== 'ground') return false; return true; };

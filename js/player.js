@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), G = 9.81, smooth01 = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), SURF = { TILE: 0, CLOTH: 4, GLASS: 6, ROPE: 8 };
+// metres a second: how fast he runs, and how fast he leaves the ground from a full run
+const RUN = 5.8, LEAP = 7;
 const frame = (F, N, out) => { const x = V().crossVectors(F, N).normalize(), z = V().crossVectors(x, N).normalize(); return out.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, N, z)); };
 
 export class Player {
@@ -67,7 +69,7 @@ export class Player {
   _ground(h, I) { I = this.#beam(I);
     if (this.flop) return this.#flopStep(h);
     const wl = Math.min(1, I.wish.length()), fast = this.fast(), up = this.wantUp ? 1 : 0; const pu = this.upright; this.upright = up ? Math.min(1, pu + h * 2.6) : Math.max(0, pu - h * 3.6); this.P.addScaledVector(this.F(), -(this.upright - pu) * .12);
-    let top = up || pu > .3 ? .85 * (1 + 2 * this.trip) * (I.sprint ? 1.5 : 1) : (I.sprint ? 7 : 2.5 + this.trip) * this.stat.speed * fast; if (wl < .55 && !up) top = Math.min(top, .75 + wl * 1.2); let want = wl > .08 ? top * (wl < .55 || up ? Math.max(.5, wl) : 1) : 0;
+    let top = up || pu > .3 ? .85 * (1 + 2 * this.trip) * (I.sprint ? 1.5 : 1) : (I.sprint ? RUN : 2 + this.trip) * this.stat.speed * fast; if (wl < .55 && !up) top = Math.min(top, .75 + wl * 1.2); let want = wl > .08 ? top * (wl < .55 || up ? Math.max(.5, wl) : 1) : 0;
     if (this.buf > 0 && this.speed <= 1.3 && this.upright < .3) this.charging = true;
     if (this.charging) { this.charge = Math.min(1, this.charge + h / .42); want *= .15; } if (this.eat) want = 0;
     { const roofed = !!this.low && !!this.col.ray(V().copy(this.P).addScaledVector(UP, .09), UP, .23); let start = false; // under something the cat stays down, whatever the keys say
@@ -77,7 +79,7 @@ export class Player {
       if (this.slideT > 0) { const dn = -this.v.y / Math.max(.5, this.speed); this.slideT -= h * (dn > .12 && I.low ? .25 : 1); if (roofed) this.slideT = Math.max(this.slideT, .12); want = this.speed + clamp(dn * 11 - 1.9, -3, 5) * h; if (this.speed < 1.2) this.slideT = 0; }
       else if (I.low && !up) { if (!this.low) this.low = 1; want = Math.min(want, 1.05); } else if (this.low && !roofed) this.low = 0; else if (roofed) want = Math.min(want, 1.4); }
     if (wl > .08) { let ty = Math.atan2(-I.wish.x, -I.wish.z); if (this.defl > 0 && this.dT && this.dT.dot(I.wish) > -.35 * wl) ty = Math.atan2(-this.dT.x, -this.dT.z); const d = wrap(ty - this.yaw), rate = this.speed < .4 ? 9 : clamp(11 - this.speed * 1.0, 3.6, 10); this.yaw += clamp(d, -rate * h, rate * h) * Math.min(1, .35 + Math.abs(d) * 2.2); want *= clamp(1.25 - Math.abs(d) * .62, .12, 1); }
-    if (this.roll) want = Math.max(want, Math.min(this.speed, 5)); const acc = this.slideT > 0 ? 26 : want > this.speed ? (this.speed > 3 ? 9 : 13) * fast : (want < .05 ? 13 : 9); this.speed += clamp(want - this.speed, -acc * h, acc * h);
+    if (this.roll) want = Math.max(want, Math.min(this.speed, 5)); const acc = this.slideT > 0 ? 26 : want > this.speed ? (this.speed > 2.6 ? 7 : 10.5) * fast : (want < .05 ? 13 : 9); this.speed += clamp(want - this.speed, -acc * h, acc * h);
     const F = this.F(), slope = V().copy(F).addScaledVector(this.N, -F.dot(this.N)).normalize(); this.v.copy(slope).multiplyScalar(this.speed);
     const steep = Math.acos(clamp(this.N.y, -1, 1)); if (steep > .67 && (this.surf === SURF.TILE)) this.v.add(V(this.N.x * this.N.y, -(1 - this.N.y * this.N.y), this.N.z * this.N.y).multiplyScalar((steep - .62) * 5));
     this.P.addScaledVector(this.v, h);
@@ -124,11 +126,12 @@ export class Player {
     return false;
   }
   #jumpCheck(h, I) { const run = this.speed > 1.3;
-    if (this.low && this.buf > 0) { if (this.col.ray(V().copy(this.P).addScaledVector(UP, .09), UP, .24)) { this.buf = 0; return; } this.low = 0; if (this.slideT > 0) { this.slideT = 0; this.buf = 0; this.ev.slideJump?.(); this.#leap(4.15, this.speed, I); this.hold = .15; return; } }
+    if (this.low && this.buf > 0) { if (this.col.ray(V().copy(this.P).addScaledVector(UP, .09), UP, .24)) { this.buf = 0; return; } this.low = 0; if (this.slideT > 0) { this.slideT = 0; this.buf = 0; this.ev.slideJump?.(); this.#leap(4.15, this.#spring(), I); this.hold = .15; return; } }
     if (this.upright > .3 && this.buf > 0) { this.wantUp = false; this.upright = Math.max(0, this.upright - h * 8); return; }
     if (this.charging) { if (!I.jump || this.charge >= 1) { const c = this.charge; this.charging = false; this.charge = 0; this.buf = 0; const wl = I.wish.length(); this.#leap(3.6 + 1.75 * c, wl > .1 ? Math.max(this.speed, 1.5 + 2.3 * c) : 0, I); } return; }
-    if (run && this.buf > 0) { this.buf = 0; this.#leap(3.85, this.speed, I); this.hold = .15; } }
+    if (run && this.buf > 0) { this.buf = 0; this.#leap(3.85, this.#spring(), I); this.hold = .15; } }
   // cats measure a leap before they take it: nudge take-off speed so the arc ends on something solid
+  #spring() { return this.speed * (1 + (LEAP / RUN - 1) * smooth01(2, 4, this.speed)); }   // hind legs: a running cat leaves the ground faster than it ran
   #leap(vy, sp, I) { const g0 = this.down(this.P, 0, .2); if (g0 && g0.point.y > this.P.y) this.P.y = g0.point.y; // running uphill the feet lag the slope: never take off from below it
     const k = this.stat.jump, tr = this.trip; vy *= Math.sqrt(k) * (1 + .19 * tr) * (1 + .10 * this.boost); sp = Math.max(sp, Math.min(4 * tr, sp * 1.6)); /* on catnip even a slow cat leaps far */ const F = this.F(); let use = sp; if (sp > 1) { let best = 9; for (const s of [1, .94, 1.06, .87, 1.13, .8, 1.2, 1.26]) { const r = this.#arc(F, sp * s, vy + (I.jump ? .55 : 0)); if (r && r.point.y > this.P.y - 2.2 && Math.abs(s - 1) < best) { best = Math.abs(s - 1); use = sp * s; } } }
     this.v.copy(F).multiplyScalar(use); this.v.y = vy; this.speed = use; this.#fly(); this.#part(); this.ev.jump?.(vy / 5); }
@@ -149,7 +152,7 @@ export class Player {
   // ---------------------------------------------------------------- air
   _air(h, I) {
     this.airTime += h; this.coy = Math.max(0, this.coy - h); const A = this.arc; if (A) { A.t += h; I = { ...I, wish: V() }; if (A.t > A.T + .25) this.arc = null; } this.upright = Math.max(0, this.upright - h * 6); if (this.hold > 0) { this.hold -= h; if (I.jump) this.v.y += 8.2 * h * (1 + .4 * this.trip); else this.hold = 0; }
-    if (this.buf > 0 && this.coy > 0) { this.buf = 0; this.#leap(3.85, Math.max(this.speed, 1), I); this.hold = .15; return; }
+    if (this.buf > 0 && this.coy > 0) { this.buf = 0; this.#leap(3.85, Math.max(this.#spring(), 1), I); this.hold = .15; return; }
     if (this.buf > 0 && this.trip > .4 && this.jumps < 1) { this.jumps++; this.buf = 0; this.v.y = Math.max(this.v.y, 4.4); this.ev.jump?.(1, true); }
     if (this.buf > 0 && this.stat.perk?.hop && !A && this.trip <= .4 && this.jumps < 1 && this.airTime > .2 && !this.pounceT && !this.trick && !this.down(this.P, .5)) { this.jumps++; this.buf = 0; this.v.y = Math.max(this.v.y, this.stat.perk.hop); this.ev.jump?.(.7, true); this.ev.perk?.('hop'); } // a second jump of her own: never while a landing is about to happen
     if (!A && this.barCd <= 0 && this.#barCatch(h)) return;

@@ -1,0 +1,20 @@
+// The way home: over the last stretch of a level a marker shows where dinner is and how far it is, also round corners and off the screen. The level ends at the bowl itself, never just near it.
+import * as THREE from 'three';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), SHOW = 46, HIDE = 62, TOUCH = .85;
+const CSS = `#home{position:absolute;left:0;top:0;opacity:0;transition:opacity .3s;pointer-events:none;will-change:transform}#home.show{opacity:1}#home div{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:9px;padding:7px 14px 8px 11px;background:var(--ink);color:#fff;font:800 22px/1 var(--S);white-space:nowrap;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}#home svg{width:30px;height:24px;display:block}#home b{color:var(--lemon);font-weight:800;font-variant-numeric:tabular-nums}#home i{position:absolute;width:0;height:0;margin:-9px 0 0 -9px;border:9px solid transparent;border-top:13px solid var(--ink)}.bars #home,.photo #home,.end #home,.menu #home,.won #home{opacity:0}.won #toast{top:auto!important;bottom:16%}.won :is(#hint,#flow,#zoom,#note){opacity:0!important}@media(max-width:760px),(max-height:480px){#home div{font-size:18px;padding:5px 11px 6px 9px;gap:7px}#home svg{width:24px;height:19px}}`;
+export function createHome({ world, player, camera, play }) {
+  const goal = world.goal, T = play.track, p = new THREE.Vector3(); let el = null, chip, arrow, num, word, on = false, told = 0;
+  const make = () => { const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); el = document.createElement('div'); el.id = 'home'; el.innerHTML = '<i></i><div><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M6 11C9 3 19 2 24 8l4-3-1 6z" fill="#fff"/><circle cx="11" cy="8" r="1.4" fill="#0a0f3c"/><path d="M1 11h28c0 7-5 12-14 12S1 18 1 11z" fill="#e9ff3b"/></svg><span></span><b></b></div>'; document.getElementById('hud').append(el); chip = el.querySelector('div'); arrow = el.querySelector('i'); num = el.querySelector('b'); word = el.querySelector('span'); };
+  const left = () => T ? Math.max(T.s[T.n - 1] - T.dist(play.S.t), goal.pos.distanceTo(player.P)) : goal.pos.distanceTo(player.P);
+  return {
+    get on() { return on; }, reset() { on = false; told = 0; el?.classList.remove('show'); },
+    // on his paws, at the bowl
+    there: () => player.mode !== 'air' && Math.hypot(goal.pos.x - player.P.x, goal.pos.z - player.P.z) < TOUCH && Math.abs(goal.pos.y - player.P.y) < .6,
+    update(live) { if (!goal) return; const l = live ? left() : 1e9; on = l < (on ? HIDE : SHOW); if (on && !el) make(); if (!el) return; el.classList.toggle('show', on); if (!on) return;
+      told ||= performance.now(); const say = performance.now() - told < 4500 ? 'Dinner is close. Reach the bowl' : 'Dinner'; if (word.textContent !== say) word.textContent = say;   // the first seconds it says what to do
+      const W = innerWidth, H = innerHeight, d = goal.pos.distanceTo(player.P), mx = chip.offsetWidth / 2 + 26, top = H * .37, my = Math.min(120, H * .22);   // never over the big words at the top
+       p.copy(goal.pos); p.y += .95; p.project(camera); const back = p.z > 1; let x = p.x, y = p.y; if (back) { x = -x; y = -y; const m = Math.max(Math.abs(x), Math.abs(y), .001); x *= 2 / m; y *= 2 / m; }
+      x = (x * .5 + .5) * W; y = (.5 - y * .5) * H; const cx = clamp(x, mx, W - mx), cy = clamp(y, top, H - my), off = Math.hypot(x - cx, y - cy) > 2, a = off ? Math.atan2(y - cy, x - cx) : Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a), hw = chip.offsetWidth / 2 + 5, hh = chip.offsetHeight / 2 + 4, k = Math.min(hw / Math.max(.001, Math.abs(ux)), hh / Math.max(.001, Math.abs(uy)));
+      el.style.transform = `translate(${cx.toFixed(1)}px,${(cy - (off ? 0 : hh)).toFixed(1)}px)`; arrow.style.transform = `translate(${(ux * k).toFixed(1)}px,${(uy * k).toFixed(1)}px) rotate(${(a - Math.PI / 2).toFixed(3)}rad)`; const t = `${Math.max(1, Math.round(d))} m`; if (num.textContent !== t) num.textContent = t; }
+  };
+}
