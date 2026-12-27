@@ -102,7 +102,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
   // Always the same few thousand pixels, however big the screen is.
   const AN = low ? 112 : 176, AR = low ? 14 : 20, AW = .80, rtAura = [rt({ samples: 4 }), rt(), rt()]; rtAura.forEach(t => t.setSize(AN, AN)); rtAura[0].texture.minFilter = rtAura[0].texture.magFilter = THREE.NearestFilter;
   const uAura = { value: new THREE.Vector4(0, 0, 1, 1) };                 // centre of the window on screen, its half size (x, y)
-  const auraScene = new THREE.Scene(); auraScene.matrixWorldAutoUpdate = false; let auraMesh = null;
+  const auraScene = new THREE.Scene(); auraScene.matrixWorldAutoUpdate = false; let auraMesh = null, auraJoints = [];
   const mShape = new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...cam, uAura, uPush: { value: .02 } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, side: THREE.DoubleSide,
     vertexShader: `#include <common>
 #include <skinning_pars_vertex>
@@ -119,10 +119,13 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       ${'#'}endif
       } gl_FragColor=vec4(b,b,b,1.); }`, { tMap: T(), uDir: { value: new THREE.Vector2() } }, { FIRST: 1 });
   const mReach2 = mat(mReach.fragmentShader.replace('gl_FragColor=vec4(b,b,b,1.)', 'b=min(sqrt(b),64.); gl_FragColor=vec4(b,b,b,1.)'), { tMap: T(), uDir: { value: new THREE.Vector2() } });
-  function setCat(model) { if (auraMesh) auraScene.remove(auraMesh); const g = model.geo, m = auraMesh = new THREE.SkinnedMesh(g, mShape); m.bindMode = THREE.DetachedBindMode; m.bind(model.skel, new THREE.Matrix4()); m.frustumCulled = false; m.matrixAutoUpdate = false; const lod = model.skinLod; let a = 0, c = Infinity; mShape.uniforms.uPush.value = model.data.furMax * .55;
+  function setCat(model) { if (auraMesh) auraScene.remove(auraMesh); const g = model.geo, m = auraMesh = new THREE.SkinnedMesh(g, mShape); m.bindMode = THREE.DetachedBindMode; m.bind(model.skel, new THREE.Matrix4()); auraJoints = model.data.bones.map(b => b.pos); m.frustumCulled = false; m.matrixAutoUpdate = false; const lod = model.skinLod; let a = 0, c = Infinity; mShape.uniforms.uPush.value = model.data.furMax * .55;
     m.onBeforeRender = () => { a = g.drawRange.start; c = g.drawRange.count; if (lod) g.setDrawRange(lod[0] + lod[1], lod[2]); }; m.onAfterRender = () => g.setDrawRange(a, c); auraScene.add(m); }
-  function aura(camera) {   // the window is AW metres in every direction from the middle of the cat
-    const k = Math.min(.9, AW / .45 * cam.uCatScr.value.z), asp = W / H; uAura.value.set(cam.uCatScr.value.x, cam.uCatScr.value.y + .20 / .45 * cam.uCatScr.value.z, k / asp, k); renderer.getClearColor(prevClear); const pa = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.setRenderTarget(rtAura[0]); renderer.clear(); renderer.render(auraScene, camera); renderer.setClearColor(prevClear, pa);
+  const auraPV = new THREE.Matrix4(), auraP = new THREE.Vector4(), auraB = new THREE.Matrix4();
+  function aura(camera) {   // the window is AW metres in every direction from the middle of the cat: halfway between its outermost joints on screen, so a hanging tail is in it too
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9; auraPV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); auraJoints.forEach((q, i) => { auraP.set(q[0], q[1], q[2], 1).applyMatrix4(auraB.fromArray(auraMesh.skeleton.boneMatrices, i * 16)).applyMatrix4(auraPV); if (!(auraP.w > .05)) return; const x = auraP.x / auraP.w, y = auraP.y / auraP.w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+    const cx = x1 < x0 ? cam.uCatScr.value.x : (x0 + x1) * .25 + .5, cy = x1 < x0 ? cam.uCatScr.value.y + .20 / .45 * cam.uCatScr.value.z : (y0 + y1) * .25 + .5;
+    const k = Math.min(.9, AW / .45 * cam.uCatScr.value.z), asp = W / H; uAura.value.set(cx, cy, k / asp, k); renderer.getClearColor(prevClear); const pa = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.setRenderTarget(rtAura[0]); renderer.clear(); renderer.render(auraScene, camera); renderer.setClearColor(prevClear, pa);
     mReach.uniforms.tMap.value = rtAura[0].texture; mReach.uniforms.uDir.value.set(1 / AN, 0); fsq(mReach, rtAura[1]); mReach2.uniforms.tMap.value = rtAura[1].texture; mReach2.uniforms.uDir.value.set(0, 1 / AN); fsq(mReach2, rtAura[2]); }
 
   // --- trip compose
@@ -143,7 +146,7 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       uv-=(vUv-.5)*(.055*sin(tripT*.85)+.030)*r2*open*smoothstep(.2,.9,tripL)*M*2.;                                            // the whole view breathes
       { float wv=open*smoothstep(.2,.9,tripL)*M; uv+=wv*(.0040+.0060*max(tripScene.x,tripScene.w))*vec2(sin(r.y*11.+tripT*1.7+2.*sin(r.x*3.+tripT*.4)),cos(r.x*9.-tripT*1.5+2.*sin(r.y*4.-tripT*.5)))/asp; /*@LENS*/ }
       // the air round the cat ripples like water: rings leave its outline and bend what lies behind them
-      float aD=9., aR=0., aN=0., aF=0.; vec2 aq=(vUv-uAura.xy)/uAura.zw; if(max(abs(aq.x),abs(aq.y))<.985 && tripL>.03){ aD=reachOf(vUv); if(aD<AUR){ float on=smoothstep(.03,.5,tripL); aF=on*smoothstep(AUR,AUR*.72,aD)*smoothstep(-1.1,-.25,linZ(texture2D(tDepth,vUv).r)-uCatScr.w);
+      float aD=9., aR=0., aN=0., aF=0.; vec2 aq=(vUv-uAura.xy)/uAura.zw; if(max(abs(aq.x),abs(aq.y))<.985 && tripL>.03){ aD=reachOf(vUv); if(aD<AUR){ float on=smoothstep(.03,.5,tripL); aF=on*smoothstep(.985,.88,max(abs(aq.x),abs(aq.y)))*smoothstep(AUR,AUR*.72,aD)*smoothstep(-1.1,-.25,linZ(texture2D(tDepth,vUv).r)-uCatScr.w);
         aN=tripNoise(vec3(aq*vec2(5.,3.6)-vec2(0.,tripT*.55),tripT*.30))-.5; float w=aD+aN*.055*smoothstep(0.,.05,aD), s=6.28318*(w/.085-tripT*.80); aR=pow(.5+.5*cos(s),3.)*exp(-aD/.115);
         for(int i=0;i<${PULSES};i++){ float a_=tripPulseAge[i], q=(w-.02-a_*.30)/.022; aR+=tripPulse[i].w*exp(-q*q)*exp(-a_*2.4)*1.3*step(length(tripPulse[i].xyz-tripCat),2.5); }
         vec2 e=uAura.zw*.022, g=vec2(reachOf(vUv+vec2(e.x,0.))-reachOf(vUv-vec2(e.x,0.)),reachOf(vUv+vec2(0.,e.y))-reachOf(vUv-vec2(0.,e.y))); g/=max(length(g),1e-3);
