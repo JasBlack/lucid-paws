@@ -2,17 +2,17 @@
 # The whole film. Steps can be run one by one, broken runs go on where they stopped.
 #   tools/video/build.sh frames [shot,shot|all]   the pictures, JOBS (default 2) browsers at a time; `again` as third word films those shots afresh
 #   tools/video/build.sh words                    keys, captions, title and end card as transparent pictures
-#   tools/video/build.sh sound                    music from the recordings in SONGS, effects from the game's own synthesiser, by the events of the filmed runs
+#   tools/video/build.sh sound                    music from the recording in SONG, effects from the game's own synthesiser, by the events of the filmed runs
 #   tools/video/build.sh mix                      the sound alone: music and effects, mastered
 #   tools/video/build.sh cut                      puts it together: tmp/video/lucid-paws-demo-16x9.mp4
 #   tools/video/build.sh all                      everything
 # TALL=1 makes the upright film, 1080x1920, in a folder of its own
-# W=1920 picture width (640 for a rough cut), Q=med picture quality, CRF=16, OUT=where the film goes, RUN=prefix for browser commands, SONGS=folder with the original mp3s (CREDITS.md)
+# W=1920 picture width (640 for a rough cut), Q=med picture quality, CRF=16, OUT=where the film goes, RUN=prefix for browser commands, SONG=the original recording of the song (CREDITS.md)
 set -e; cd "$(dirname "$0")/../.."; W=${W:-1920}; Q=${Q:-med}; JOBS=${JOBS:-2}; if [ -n "$TALL" ]; then [ $W = 1920 ] && W=1080; H=$((W * 16 / 9)); D=tmp/video/tall$W; OUT=${OUT:-tmp/video/lucid-paws-demo-9x16.mp4}; TALL=tall; else H=$((W * 9 / 16)); D=tmp/video/$W; OUT=${OUT:-tmp/video/lucid-paws-demo-16x9.mp4}; fi; mkdir -p $D
 ids() { node --input-type=module -e "import { SHOTS } from './tools/video/shots.js'; console.log(SHOTS.map(s => s.id + ' ' + Math.round(s.len * 30)).join('\n'))"; }
 frames() { local want=${1:-all}; ids | while read -r s n; do [[ $want == all || ,$want, == *,$s,* ]] && echo "$s"; done | xargs -P "$JOBS" -I{} sh -c "$RUN node tools/video/record.cjs {} w=$W q=$Q out=$D $TALL ${2:-} || echo 'FAILED {}'"; }
 words() { $RUN node tools/video/overlay.cjs $D $D/words $W - $TALL; }
-sound() { mkdir -p $D/sound; python3 -I tools/video/music.py "${SONGS:-tmp/music}" $D/sound/music.wav; $RUN node tools/video/sound.cjs $D $D/sound; }
+sound() { mkdir -p $D/sound; python3 -I tools/video/music.py "${SONG:-tmp/music/song.mp3}" $D/sound/music.wav; $RUN node tools/video/sound.cjs $D $D/sound; }
 mix() { # the effects quietly under the music, then loudness for the web: -14 LUFS, true peak under -1
 local L=$(ids | awk '{n += $2} END {printf "%.4f", n / 30}')
   local mix="[0:a]volume=${MUSIC_DB:-0}dB[m];[1:a]volume=${FX_DB:--4}dB[e];[m][e]amix=2:normalize=0,atrim=0:$L,afade=t=out:st=$(echo "$L - .9" | bc):d=0.9,highpass=f=28"

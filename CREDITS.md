@@ -31,13 +31,15 @@ The music (`assets/music/`) is recorded music released under CC0 1.0 (public dom
 | Snow Day | Kalimba Relaxation Music | Kevin MacLeod |
 | Seagull Domes | Bass Meant Jazz | Kevin MacLeod |
 | Night Bazaar | Study and Relax | Kevin MacLeod |
-| Balloon Dawn, and the film | City Sunshine | Kevin MacLeod |
+| Balloon Dawn | City Sunshine | Kevin MacLeod |
 | The Last Tram | Martini Sunset | anonymous |
 | The Ninth Life | Soundtrack From the Starcourt Mall | Bryan Teoh |
 | Big Red | Funkeriffic | Kevin MacLeod |
 | Endless Roofs | Downtown Boogie | Bryan Teoh |
 | Catnip trips | Infinite Wonder | Kevin MacLeod |
 | Chases | Patron Saint of Heists | Bryan Teoh |
+
+The song of the film was made for it by Jas Black.
 
 ## Sound effects
 
