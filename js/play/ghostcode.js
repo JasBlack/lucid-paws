@@ -5,7 +5,7 @@
 // written, with an arithmetic coder that learns as it goes (much tighter than deflate for so little data). Letters and digits only: chats eat _ and *.
 // No imports: the server uses this file too.
 
-export const CATS_ = ['pamuk', 'boncuk', 'duman', 'zeytin', 'aslan', 'ipek', 'lokum', 'sultan'];
+export const CATS_ = ['pamuk', 'boncuk', 'duman', 'zeytin', 'aslan', 'ipek', 'lokum', 'sultan', 'komur', 'huysuz', 'benek', 'lale'];   // only ever add at the end: a code holds the place in this list
 // the place in this list is what a code stores: only ever add to the end
 export const LEVELS_ = ['golden', 'domes', 'market', 'tower', 'harbour', 'night', 'snow', 'tram', 'balloons', 'dream', 'bigred', 'endless'];
 const CUT = 24;                                                    // metres a second: anything faster is not running but being put back after a fall
@@ -106,7 +106,7 @@ function bytes(s, i, n) { const o = []; while (o.length < n) { const k = Math.mi
 export function encode({ level, cat, name = '', t, m = 0, score = 0, map = 0, week = 0, day = 0, track }) {
   if (!track?.data) return null; const S = unpackTrack(track), li = LEVELS_.indexOf(level), ci = CATS_.indexOf(cat); if (li < 0 || ci < 0 || S.length < 24 || S.length > LIMIT.time * HZ) return null;
   const nm = [...new TextEncoder().encode(cleanName(name))], T = Math.round(t * 100), z = Math.round(score), u = (v, n) => Array.from({ length: n }, (_, i) => Math.floor(v / 256 ** i) & 255);
-  const head = [VERSION, li | ci << 5, map & 7 | (week ? 8 : 0), ...u(T, 3), ...u(z, 3), ...(level === 'endless' ? u(Math.round(m * 10), 3) : []), ...(week ? u(week, 2) : []), ...u(day, 2), ...u(S.length, 2), nm.length, ...nm], M = new Model(new Enc(), false), K = choose(S); if (!moments(M, S.length, K)) return null;
+  const head = [VERSION, li | (ci & 7) << 5, map & 7 | (week ? 8 : 0) | (ci > 7 ? 16 : 0), ...u(T, 3), ...u(z, 3), ...(level === 'endless' ? u(Math.round(m * 10), 3) : []), ...(week ? u(week, 2) : []), ...u(day, 2), ...u(S.length, 2), nm.length, ...nm], M = new Model(new Enc(), false), K = choose(S); if (!moments(M, S.length, K)) return null;
   const all = [...head, ...M.c.end()], c = crc(all), b = [...u(all.length + 4, 2), ...u(c, 4), ...all]; if (b.length > LIMIT.bytes) return null; return 'PURR-' + letters(b);
 }
 export const looksLikeRun = text => /PURR\s*-/i.test(String(text).slice(0, 20000));
@@ -115,7 +115,7 @@ function read(text) {
   const s = text.slice(0, 20000), at = s.search(/PURR\s*-/i); if (at < 0) return null; const body = s.slice(at).replace(/^PURR\s*-/i, '').replace(/[\s\u200b\u200e\u200f\u2060\ufeff>]+/g, '').slice(0, LIMIT.chars);
   const h = bytes(body, 0, 32); if (!h) return null; const size = h[0] + h[1] * 256; if (size < 40 || size > LIMIT.bytes) return null; const b = bytes(body, 0, size + 2); if (!b) return null; let sum = 0; for (let i = 3; i >= 0; i--) sum = sum * 256 + b[2 + i]; const all = b.slice(6); if (crc(all) !== sum) return null;
   let i = 0; const u = n => { let v = 0; for (let k = n - 1; k >= 0; k--) v = v * 256 + all[i + k]; i += n; return v; }; if (u(1) !== VERSION) return null;
-  const lc = u(1), level = LEVELS_[lc & 31], cat = CATS_[lc >> 5], fl = u(1), t = u(3) / 100, score = u(3), m = level === 'endless' ? u(3) / 10 : 0, week = fl & 8 ? u(2) : 0, day = u(2), n = u(2), nl = u(1); if (!level || !cat || (fl & 7) > 6 || fl > 15 || nl > LIMIT.name * 4 + 8 || i + nl > all.length) return null;
+  const lc = u(1), level = LEVELS_[lc & 31], fl = u(1), cat = CATS_[lc >> 5 | (fl & 16 ? 8 : 0)], t = u(3) / 100, score = u(3), m = level === 'endless' ? u(3) / 10 : 0, week = fl & 8 ? u(2) : 0, day = u(2), n = u(2), nl = u(1); if (!level || !cat || (fl & 7) > 6 || fl > 31 || nl > LIMIT.name * 4 + 8 || i + nl > all.length) return null;
   if (!(t >= 5 && t <= LIMIT.time) || score > LIMIT.score || score > 2500 * t || m > LIMIT.metres || n < 24 || n > LIMIT.time * HZ + 24 || Math.abs(n / HZ - t) > 1.5) return null;
   const name = cleanName(new TextDecoder().decode(Uint8Array.from(all.slice(i, i + nl)))); i += nl; const K = moments(new Model(new Dec(all, i), true), n, null); if (!K || K[K.length - 1].i !== n - 1) return null;
   let jumps = 0, path = 0; for (let k = 1; k < K.length; k++) { if (K[k].cut) { if (++jumps > LIMIT.jumps) return null; continue; } const d = Math.hypot(...K[k].p.map((v, c) => v - K[k - 1].p[c])); path += d; if (d / ((K[k].i - K[k - 1].i) / HZ) > LIMIT.speed) return null; }   // no cat is that fast
