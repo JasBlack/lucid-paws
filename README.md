@@ -14,7 +14,7 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 - Eight cats, seven of them with a power of their own
 - A different catnip trip in almost every level, with paths that only exist while it lasts
 - Two bosses: the Gull King and Kartopu the snowball
-- A dare every day, a challenge every week, cat crimes and hats
+- A dare every day, a challenge every week, cat crimes, hats, glasses, a ruff and a jet pack
 - Ghost codes: send one to a friend and let them race you
 
 ![Bosses and trips](docs/bosses-and-trips.jpg)
@@ -30,7 +30,7 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 | E in the air | Trick. With a direction: flip or helicat |
 | F or click | Pounce |
 | C | Slide, or roll out of a landing |
-| Shift | Zoomies |
+| Shift | Zoomies: tap once the bar is filled. Faster, points count double, until the bar is empty |
 | Q | Meow, starfish in the air |
 | R | Last checkpoint, hold to start over |
 | V / P | Look behind / slow motion |
@@ -59,7 +59,7 @@ Off by default. [server/README.md](server/README.md) explains how to switch it o
 | `js/world/levels/` | One set of files per level |
 | `js/fx/` | Trips and sound effects made in code, and the music player |
 | `assets/music/` | Recorded public-domain music, one piece per level (see [CREDITS.md](CREDITS.md)) |
-| `assets/` | Cat model, trip statue, level pictures, and 31 objects modelled with Hyper3D Rodin (relics, landmarks, neighbours) |
+| `assets/` | Cat model, trip statue, level pictures, and 43 objects modelled with Hyper3D Rodin (relics, landmarks, neighbours, street, things to wear) |
 | `server/` | Optional world leaderboard |
 | `tools/` | The robots and checks used to test the game |
 

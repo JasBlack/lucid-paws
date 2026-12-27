@@ -11,7 +11,7 @@ export function createMeta(store) {
     finish(id, { t, score, gold, splits, stars, ghost }) { const was = st(id), now = was.map((v, i) => v || stars[i]), old = M.best(id), better = !old || t < old.t, total0 = M.total(); store.set('stars.' + id, now); store.set('best.' + id, { ...(old || {}), t: better ? t : old.t, splits: better ? splits : old.splits || [], score: Math.max(score, old?.score || 0), runs: (old?.runs || 0) + 1 }); if (better && ghost) store.set('ghost.' + id, ghost);
       return { fresh: now.map((v, i) => v && !was[i]), all: now, better, old, topScore: score > (old?.score || 0), total0, total: M.total(), firstTime: !old }; },
     crown: id => !!store.get('crown.' + id, 0), setCrown: id => store.set('crown.' + id, 1), crowns: () => LEVELS.filter(l => M.crown(l.id)).length,
-    ghost: id => store.get('ghost.' + id, null), hat: () => store.get('hat', ''), setHat: h => store.set('hat', h),
+    ghost: id => store.get('ghost.' + id, null), hat: () => store.get('hat', ''), setHat: h => store.set('hat', h), wear: s => store.get('wear.' + s, ''), setWear: (s, id) => store.set('wear.' + s, id),   // face, neck, back
   };
   return M;
 }

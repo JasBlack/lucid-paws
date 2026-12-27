@@ -31,7 +31,22 @@ export const NEIGHBOURS = {
   dream: [{ shape: 'sphinx', at: [-25.5, 31.2, -230], yaw: -2.2, h: 10, far: true, air: true, bob: .35, glow: .35 }, { shape: 'koi', at: [-14.8, 33, -254], yaw: -1.6, h: 10, far: true, air: true, bob: .6, glow: .4 }],
   bigred: [{ shape: 'dust', at: [-1.15, 14.6, -48.16], yaw: -2.59, h: 1.3, glow: .5 }],
 };
-const WOOD = new Set(['spice', 'boat', 'teller', 'octopus', 'crows', 'waiter', 'pelican', 'stork']), METAL = new Set(['king', 'lucky', 'scope', 'bather']), all = id => [PLACES[id], ...(NEIGHBOURS[id] || [])].filter(Boolean);
+// The street: things that people left on the roofs and quays. They stand quite still, one to four a level, away from every road (places found with tools/dev/place.mjs)
+const at = (shape, x, y, z, yaw, h = { simitcart: 1.75, tea: .85, cathouse: 1.25, pots: .85, scooter: 1.35, gramophone: .95 }[shape]) => ({ shape, at: [x, y, z], yaw, h });
+export const STREET = {
+  golden: [at('tea', -3.53, 22, -7.43, -1.88), at('pots', .75, 21.44, -21.59, 2.44), at('gramophone', -1.79, 26.2, -48.64, -1.92), at('cathouse', .14, 24.7, -73.64, -2.84)],
+  market: [at('gramophone', 2.74, 15.6, -82.6, 1.56), at('pots', -1.47, 15.2, -60.06, -2.17, .8)],
+  harbour: [at('scooter', -76.23, .95, -238.25, 1.1), at('simitcart', -65.95, 3, -239.71, 2.68), at('pots', 114.39, 1.9, -260.79, -.33)],
+  tower: [at('tea', 51.96, 22.6, -157.24, 1.1), at('gramophone', 85.65, 22.6, -178.66, -2.7), at('cathouse', 112.96, 21.2, -184.9, .05)],
+  night: [at('gramophone', 54.2, 19.2, -117.73, 1.73), at('tea', 52, 18.9, -136.75, -2.12), at('cathouse', 52.28, 17.5, -196.84, -1.91)],
+  domes: [at('cathouse', 10.92, 14.4, -204.33, -2.8), at('tea', -23.61, 14.1, -200.61, -.35), at('pots', -137.79, 12.3, -203.69, 3.1)],
+  snow: [at('tea', -1.5, 78.1, -26.46, -1.7), at('gramophone', -41.18, 59.16, -175.42, -1.78), at('cathouse', -75.17, 53.21, -279.4, -1.54)],
+  tram: [at('simitcart', -3.4, 15.2, -85.67, 2.28), at('pots', -4.43, 13.1, -139.74, -2.95), at('gramophone', 3, 15.2, -158.46, -2.04)],
+  balloons: [at('tea', -6.15, 60, -99.9, -2.07)],
+  bigred: [at('gramophone', 88.79, 15.9, -47.25, -.04), at('pots', 206.64, 19.8, 49.25, 2.95)],
+};
+for (const id of ['night', 'tram', 'bigred']) for (const p of STREET[id]) p.glow = .22;   // dark levels: a little light of their own
+const WOOD = new Set(['spice', 'boat', 'teller', 'octopus', 'crows', 'waiter', 'pelican', 'stork', 'simitcart', 'tea', 'cathouse', 'gramophone']), METAL = new Set(['king', 'lucky', 'scope', 'bather', 'scooter']), all = id => [PLACES[id], ...(NEIGHBOURS[id] || []), ...(STREET[id] || [])].filter(Boolean);
 // slices with ten sides each: enough to stand on a head or a plinth
 export function solid(course, id) {
   const c = course.collider; if (!c) return course;

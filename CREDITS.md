@@ -60,3 +60,5 @@ All of these were modelled with Hyper3D Rodin Gen-2.5 for this game, then reduce
 - The neighbours: sleeping dog, stork nest, pigeon in the bath, octopus on its crates, pelican captain, crow band, dog waiting for the tram, pilot camel, dust monster.
 - The dreams: whale with a town on its back, winged sphinx, giant koi.
 - The catnip plant and the dinner at the end of every level.
+- The street, which stands quite still (`assets/landmarks`): simit cart, tea table, cat house, flower pots, scooter, gramophone. One to four of them in ten levels.
+- Things to wear (`assets/wear`, put on the cat by `js/play/wear.js`): spiral glasses, catnip wreath, court ruff, magic mushroom, clingy octopus, sardine jet.

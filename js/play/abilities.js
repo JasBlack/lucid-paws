@@ -7,7 +7,7 @@ export const PERKS = {
   pamuk: { id: 'cool', chain: 5.2, name: 'Cool head', line: 'Style chains wait for him, half as long again.' },
   boncuk: { id: 'climb', ups: 4, name: 'Long arms', line: 'Claws up walls twice as far. Keep tapping Jump.' },
   duman: { id: 'cushion', cushion: 1, name: 'Cushion drop', line: 'Heavy landings scatter things. Hold Jump to bounce.' },
-  zeytin: { id: 'zoom', zoom: 4.6, name: 'Long zoomies', line: 'One full zoom bar lasts much longer.' },
+  zeytin: { id: 'zoom', zoom: 7, name: 'Long zoomies', line: 'One full zoom bar lasts much longer.' },
   aslan: { id: 'glide', glide: .24, name: 'Flying carpet', line: 'Hold Jump while falling to glide on all that fur.' },
   ipek: { id: 'hop', hop: 3.5, name: 'Second thoughts', line: 'Jumps once more in mid-air.' },
   lokum: { id: 'kicks', kicks: 1, name: 'Wall pinball', line: 'Kicks off walls harder, again and again.' },
