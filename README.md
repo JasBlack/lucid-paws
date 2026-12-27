@@ -11,7 +11,7 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 ## What is in it
 
 - Eleven levels and Endless Roofs, with secret roads, fast roads and relics
-- Eight cats, seven of them with a power of their own
+- Twelve cats, each with a power of its own
 - A different catnip trip in almost every level, with paths that only exist while it lasts
 - Two bosses: the Gull King and Kartopu the snowball
 - A dare every day, a challenge every week, cat crimes and hats

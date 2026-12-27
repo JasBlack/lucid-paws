@@ -2,7 +2,7 @@
 import { decode } from './ghostcode.js';
 import { Track } from './track.js';
 // each coat as light: the colour of the body, the colour of the rim
-const LIGHT = { pamuk: [[.95, .85, 1], [1, 1, 1]], boncuk: [[.55, 1, .78], [.95, 1, .95]], duman: [[.42, .55, 1], [.85, .92, 1]], zeytin: [[.62, .95, .25], [1, 1, .6]], aslan: [[1, .55, .18], [1, .85, .5]], ipek: [[.30, .65, 1], [.95, .92, .8]], lokum: [[1, .38, .62], [1, .85, .88]], sultan: [[1, .72, .22], [1, .95, .7]] };
+const LIGHT = { pamuk: [[.95, .85, 1], [1, 1, 1]], boncuk: [[.55, 1, .78], [.95, 1, .95]], duman: [[.42, .55, 1], [.85, .92, 1]], zeytin: [[.62, .95, .25], [1, 1, .6]], aslan: [[1, .55, .18], [1, .85, .5]], ipek: [[.30, .65, 1], [.95, .92, .8]], lokum: [[1, .38, .62], [1, .85, .88]], sultan: [[.80, .82, 1], [1, .98, .92]], komur: [[1, .48, .10], [1, .75, .4]], huysuz: [[.85, .75, .30], [1, .92, .6]], benek: [[1, .78, .20], [1, .93, .6]], lale: [[1, .45, .35], [1, .95, .9]] };
 export function createRace({ mk, coats, G, world, play, own, light }) {
   let L = []; const spare = [];
   // the same roofs? A code can say anything, so the ends of its line have to be where the level has them
