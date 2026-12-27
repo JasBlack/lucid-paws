@@ -1,7 +1,9 @@
-# The music of the film: python3 -I tools/video/music.py <the original recording> <out.wav>
-# The song of the film, played once from the start: the groove comes in at 8 s, where the film starts to explain the keys, stops for the catnip at 24 s and is back at 30 s.
-# One join, at 53.5 s, takes it to its own last notes for the end card. Nothing is laid over it.
+# The music of a film: python3 -I tools/video/music.py <the original recording> <out.wav> <from-to,from-to,..>
+# The parts of the song one after the other, with joins of 30 ms on the beat. Which parts, and why there: CUTS in shots.js. Nothing is laid over it.
 import sys, subprocess
-src, out = sys.argv[1:3]
-af = '[0:a]aresample=48000,asplit[a][b];[a]atrim=0.05:53.55,asetpts=PTS-STARTPTS[x];[b]atrim=58.80:64.6,asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d=0.03:c1=qsin:c2=qsin,volume=3.4dB,apad=whole_dur=59,atrim=0:59[o]'
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-filter_complex', af, '-map', '[o]', '-ac', '2', '-c:a', 'pcm_s16le', out], check=True); print(out)
+src, out, parts = sys.argv[1:4]
+P = [tuple(map(float, p.split('-'))) for p in parts.split(',')]; n = len(P); total = sum(b - a for a, b in P)
+f = f'[0:a]aresample=48000,asplit={n}' + ''.join(f'[i{k}]' for k in range(n)) + ';' + ''.join(f'[i{k}]atrim={a}:{b + (.03 if k < n - 1 else 0)},asetpts=PTS-STARTPTS[p{k}];' for k, (a, b) in enumerate(P)); last = 'p0'
+for k in range(1, n): f += f'[{last}][p{k}]acrossfade=d=0.03:c1=qsin:c2=qsin[x{k}];'; last = f'x{k}'
+f += f'[{last}]afade=t=in:d=0.03,volume=3.4dB,apad=whole_dur={total + 1:.2f}[o]'
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-filter_complex', f, '-map', '[o]', '-ac', '2', '-c:a', 'pcm_s16le', out], check=True); print(out, round(total, 2), 's')
