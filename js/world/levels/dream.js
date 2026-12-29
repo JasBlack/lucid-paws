@@ -137,10 +137,6 @@ export default {
   id: 'dream', name: 'The Ninth Life', build, water: false, ferries: false, statue: null, trip: 0, killY, medals: { time: 95, flow: 22000 }, blurb: 'The city comes apart, and the milk is awake.',
   sun: { dir: SUN, color: [1, 1, 1], intensity: 4.6 }, sky: {}, fog: [0.14, 0.07, 0.2, 0.000001], env: 1,
   bake: { hgt: [9000, 9000, 4, 4], base: 20, near: [9000, 0, 9000, 4], far: [9000, 0, 9000, 4] },
-  play: [
-    { type: 'dot', from: 'first gap', to: 'along the wallpaper' },
-    { type: 'thief', from: 'second tin', to: 'turning pages', name: 'Professor Nap' },
-    { type: 'vac', from: 'first threshold', to: 'needle drop' },
-  ],
+  play: [{ type: 'echo', from: 'into the fold', to: 'nose to nose' }],
   extra: createDream,
 };

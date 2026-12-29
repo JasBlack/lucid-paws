@@ -29,7 +29,7 @@ The music (`assets/music/`) is recorded music released under CC0 1.0 (public dom
 | Morning Catch | Sunday Dub | Kevin MacLeod |
 | Galata at Dusk | 3 am West End | statusq |
 | Snow Day | Kalimba Relaxation Music | Kevin MacLeod |
-| Seagull Domes | Bass Meant Jazz | Kevin MacLeod |
+| Duckling Domes | Bass Meant Jazz | Kevin MacLeod |
 | Night Bazaar | Study and Relax | Kevin MacLeod |
 | Balloon Dawn | City Sunshine | Kevin MacLeod |
 | The Last Tram | Martini Sunset | anonymous |

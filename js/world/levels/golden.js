@@ -19,10 +19,10 @@ export const golden = {
   ambient: [[.86, .90, 1.12], [.56, .50, .66]], paint: { CLAY: [.74, .40, .56, .5], ROOF: [.80, .42, .60, .5], WOOD: [.70, .92, 1.40, .75], STONE: [.92, .98, 1.12, .85], PAVE: [.42, 1.32, 1.36, .9], CONCRETE: [1.02, 1.04, 1.14, .8], LEAD: [.42, 1.05, 1.02, .7], STREET: [.8, .85, 1.1, .7], PLASTER: [.97, 1, 1.07, .85], BRICKED: [.97, 1, 1.07, .75], FACADE: [.97, 1, 1.06, .5], FACADE2: [.97, 1, 1.06, .5], FACADE3: [.97, 1, 1.06, .5], BRICK: [1, .62, .82, .45], RUBBLE: [.9, .95, 1.1, .6], FELT: [.80, .72, 1.30, .8], RUST: [.8, .85, 1.05, .4] }, env: 1,
   bake: { hgt: [-22, -236, 176, 256], near: [60, 18, -100, 128], far: [40, 10, -90, 330] },
   medals: { time: 90, flow: 9000 },
-  play: [{ type: 'dot', from: 'plank', to: 'broken ridge' }, { type: 'thief', from: 'under the duct', to: 'off the mosque', name: 'Haydut' }, { type: 'smash', n: 6 }],
+  play: [{ type: 'dot', from: 'plank', to: 'broken ridge' }, { type: 'thief', from: 'under the duct', to: 'off the mosque', name: 'Haydut' }],
 };
 // tower.js builds on the plain description above; level 1 itself adds the warm houses, fired-clay tiles and a warmer sun
 export default { ...golden, build: q => warm(first(q)), sun: { ...golden.sun, color: [1, .80, .56], intensity: 5 },
-  paint: { ...golden.paint, ROOF, PAVE: [2.05, .78, .40, 1], WOOD: [1.10, 1.02, .52, .85], STREET: [1.05, .92, .78, .7], FELT: [1.55, .80, .46, .9], STONE: [1.10, 1, .86, .8], CONCRETE: [1.12, 1.03, .88, .8], PLASTER: [1.07, 1, .90, .8] },
+  paint: { ...golden.paint, ROOF, BRICK: [1.05, .62, .44, .5], PAVE: [2.05, .78, .40, 1], WOOD: [1.10, 1.02, .52, .85], STREET: [1.05, .92, .78, .7], FELT: [1.55, .80, .46, .9], STONE: [1.10, 1, .86, .8], CONCRETE: [1.12, 1.03, .88, .8], PLASTER: [1.07, 1, .90, .8] },
   sky: { day: { haze: [1.30, .80, .46], glow: [2.8, 1.45, .45], hazeK: .34, zenith: [.26, .98, 1.62], cloud: [1.30, 1.02, .76], disc: [1, .84, .52], ground: [.52, .38, .24] } }, fog: [1.04, .76, .50, .00036], ambient: [[1.0, .94, .88], [.70, .54, .40]],
   grade: { ...golden.grade, saturation: 1.52, sunColor: [1, .82, .52], shadowTint: [.95, .98, 1.06], highlightTint: [1.04, 1.0, .92] } };

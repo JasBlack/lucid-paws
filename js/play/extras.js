@@ -7,6 +7,8 @@ export const CRIMES = [
   ['seven', 'Used them all', 'Lose all seven lives'], ['x9', 'Show off', 'Reach a x9 chain'], ['purr', 'Purrfect', 'Earn a Purrfect rank'], ['ghost', 'Beside myself', 'Beat your own ghost'],
   ['bite', 'Love bite', 'Pet the cat once too often'], ['splash', 'Not a swimmer', 'Fall in the sea'], ['legs', 'Middle management', 'Walk 25 m on two legs'], ['three', 'It is 3 am', 'Play between 3 and 4 at night'], ['ten', 'Every dinner', 'Finish every level'],
   ['red300', 'Fast food', 'Outrun Big Red for 300 m on Endless Roofs'], ['clean', 'Always on my feet', 'Finish without falling'], ['hat', 'Dressed for dinner', 'Finish wearing a hat'], ['dare', 'Dared', 'Win a daily dare'], ['red', 'Unplugged', 'Switch off Big Red'],
+  ['mice', 'Cat and mice', 'Catch five mice in the Grand Bazaar'], ['flood', 'Head above the clouds', 'Outclimb the clouds at Galata'], ['snowmen', 'Heads will roll', 'Win the snowball fight on Snow Day'], ['ducklings', 'Foster cat', 'Bring the ducklings home'],
+  ['owls', 'Nobody was here', 'Get past the owls unseen'], ['rings', 'Loop the loops', 'Fly the rings at Balloon Dawn'], ['pack', 'Not it', 'Lose the dogs on The Last Tram'], ['echo', 'One step ahead', 'Outrun your own shadow'],
   ['king', 'Regime change', 'Dethrone the Gull King in the harbour'], ['snowball', 'Snow joke', 'Send Kartopu into seven taxis'],
 ].map(([id, name, how]) => ({ id, name, how }));
 export const TWISTS = [

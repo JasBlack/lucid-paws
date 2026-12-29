@@ -42,12 +42,14 @@ const level = {
   night: { moon: MOON, wet: 1, windows: 1, spill: [0.9, 0.42, 0.14], haze: [700, 1.0] },
   bake: { hgt: [-62, -250, 208, 336], base: 11, near: [46, 17, -84, 172], far: [40, 10, -90, 330] },
   killY(p) { let y = ground(p.x, p.z) + 2; for (const k of level.kill) { tmp.copy(p).applyMatrix4(k.i); if (tmp.x > k.x0 && tmp.x < k.x1 && tmp.z < k.z0 && tmp.z > k.z1) y = Math.max(y, k.y); } return y; }, kill: [],
-  play: [
-    { type: 'lamps', pts: [] },
-    { type: 'thief', from: 'lamplight leap', to: 'the low arch', name: 'Pasha' },
-    { type: 'vac', from: 'silk dash', to: 'stone kerb' },
-    { type: 'gulls', from: 'on to the ridge', to: 'last ridge gap', n: 4 }, { type: 'dot', from: 'last ridge gap', to: 'balcony south' },
-  ],
+  play: [{ type: 'lamps', pts: [] }, { type: 'owls', need: 4, owls: [   // look: [second of the run, metres to the right, pause]
+    { at: [32.34, 26.96, 27.8], post: .9, from: 9.7, to: 13, r: 1.2, look: [[10.1, 0, 1.7], [10.9, 2.4, 1.2], [12.3, 0, 1.7], [12.6, 2.4, 1.2]] },
+    { at: [36.54, 24.37, -9.8], post: .8, from: 17, to: 18.8, r: 1.35, look: [[17.2, 0, 1.5], [17.6, 1.7, .9], [18.6, .2, 1.5], [17.8, -1.6, .8]] },
+    { at: [42.04, 24.37, -8.3], post: .65, from: 17, to: 18.9, r: 1.35, look: [[18.6, 0, 1.5], [18.3, 1.9, .8], [17.2, 0, 1.5], [17.5, -1.7, .9]] },
+    { fly: [53.2, -130, 1.7, 9.5, 5.6, 19], from: 54.6, to: 61.2, r: 1.5 },
+    { at: [52.46, 18, -167.3], post: 1, from: 65.9, to: 67.4, r: 1.45, look: [[66.1, 0, 1.6], [66.6, .2, 1.4], [67.1, 0, 1.4], [66.7, 2.1, 1.2]] },
+    { at: [58.96, 17.08, -174.3], post: 1.3, from: 68.4, to: 69.8, r: 1.45, look: [[69.5, 0, 1.5], [69.1, 0, 1.4], [68.7, 0, 1.3], [68.9, 2.2, 1.2]] },
+    { at: [51.7, 16.61, -190.2], post: 1.7, from: 71, to: 72.3, r: 1.5, look: [[71.2, 0, 1.4], [71.7, 0, 1.4], [72.1, 0, 1.4], [71.8, -2, 1.2]] }] }],
   extra,
 };
 export default level;

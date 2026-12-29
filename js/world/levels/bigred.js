@@ -19,7 +19,6 @@ const level = {
     { type: 'vac', big: true, from: 'special delivery', to: 'to the second plug' },
     { type: 'vac', big: true, from: 'he is behind you', to: 'to the last plug' },
     { type: 'plugs', from: 'wide awake', to: 'to the last plug', pts: [] },
-    { type: 'smash', n: 8 },
   ],
   extra,
 };

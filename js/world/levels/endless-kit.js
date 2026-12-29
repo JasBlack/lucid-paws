@@ -10,10 +10,10 @@ export const THEMES = [
   { id: 'cobalt', name: 'Cobalt Roofs', got: 'the cobalt roofs', top: 0xf2f7ff, side: C.cobalt, trim: C.turq, deco: C.white, far: [0x5f8fe8, 0x86b4f4, 0x4a74d8] },
   { id: 'turquoise', name: 'Turquoise Roofs', got: 'the turquoise roofs', top: 0xf0fffb, side: 0x0fb4b8, trim: C.tulip, deco: C.cobalt, far: [0x5cc9d2, 0x8fe0e0, 0x3fa9c4] },
   { id: 'tulip', name: 'Tulip Roofs', got: 'the tulip roofs', top: 0xfff2f7, side: C.tulip, trim: C.cobalt, deco: C.white, far: [0xf587b4, 0xf9b3d2, 0xd866a6] },
-  { id: 'violet', name: 'Violet Roofs', got: 'the violet roofs', top: 0xf4efff, side: 0xa522e8, trim: C.lemon, deco: C.turq, far: [0xaa7cf4, 0xc8a8fa, 0x8f5ce2] },
+  { id: 'saffron', name: 'Saffron Roofs', got: 'the saffron roofs', top: 0xfff1cf, side: 0xf09a24, trim: C.cobalt, deco: C.white, far: [0xf2c069, 0xf8dca0, 0xe09a4c] },
   { id: 'lemon', name: 'Lemon Roofs', got: 'the lemon roofs', top: 0xf4ff62, side: 0x1b2bb0, trim: C.white, deco: C.tulip, far: [0x7f9cf0, 0xb7cdfb, 0x6178d8] },
-  { id: 'pink', name: 'Pink Roofs', got: 'the pink roofs', top: 0xfff0f8, side: 0xff4a94, trim: C.turq, deco: C.violet, far: [0xf29ccb, 0xf7c3e0, 0xc886e0] },
-  { id: 'sky', name: 'Sky Roofs', got: 'the sky roofs', top: C.white, side: 0x1f8ff0, trim: C.lemon, deco: C.tulip, far: [0x74c4f8, 0xa9dcfc, 0x57a6ee] },
+  { id: 'sand', name: 'Sandstone Roofs', got: 'the sandstone roofs', top: 0xfff6e2, side: 0xdcb27a, trim: C.tulip, deco: C.turq, far: [0xe6cda0, 0xf3e2c2, 0xcfa873] },
+  { id: 'clay', name: 'Clay Roofs', got: 'the clay roofs', top: 0xfbe6cd, side: 0xc9552e, trim: C.turq, deco: 0xf6e0b8, far: [0xdc8a62, 0xf0b98e, 0xb9643f] },
   { id: 'ink', name: 'Ink Roofs', got: 'the ink roofs', top: 0xe2ecff, side: 0x131a62, trim: C.tulip, deco: C.turq, far: [0x5a6cd0, 0x8797e6, 0x4553b0] },
   { id: 'nowhere', name: 'Past the Map', got: 'past the edge of the map', top: C.mint, side: 0x7a1fd0, trim: C.white, deco: C.lemon, far: [0xa07cf0, 0x6fd9e0, 0xf08cc8] },
 ];

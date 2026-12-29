@@ -133,9 +133,9 @@ const VERT = /* glsl */`
 #include <skinning_pars_vertex>
 #include <shadowmap_pars_vertex>
 #include <fog_pars_vertex>
-attribute vec3 comb; attribute vec4 fur; attribute vec4 reg; attribute vec4 coat; attribute vec3 side;
+attribute vec4 comb; attribute vec4 fur; attribute vec4 reg; attribute vec4 coat; attribute vec3 side;
 uniform float uShells, uFurLen, uFurMax, uCollar; uniform vec3 uWind; uniform float uRuffle, uPuff;
-centroid varying vec3 vN, vT; varying vec3 vRest, vW; centroid varying float vH, vNook; centroid varying vec4 vFur, vCoat, vReg; centroid varying vec3 vSide;
+centroid varying vec3 vN, vT; varying vec3 vRest, vW; centroid varying float vH, vNook; varying float vGape; centroid varying vec4 vFur, vCoat, vReg; centroid varying vec3 vSide;
 void main(){
   vSide=side;
   #ifdef SHELLS
@@ -146,13 +146,13 @@ void main(){
   { float ax=abs(position.x), y=position.y, bod=1.-step(.02,reg.x); // where one part of a cat shades another: insides of the legs, belly and groin, armpits, throat
     float leg=smoothstep(.165,.12,y)*smoothstep(-.1,.75,-normal.x*sign(position.x))*smoothstep(.0,.05,y), bel=smoothstep(.15,-.75,normal.y)*smoothstep(.205,.15,y)*smoothstep(.085,.13,y)*smoothstep(.062,.036,ax);
     float thr=smoothstep(.062,.018,distance(position,vec3(0.,.268,-.196)))*smoothstep(.35,-.35,normal.y); vNook=bod*min(1.,(leg*.75+bel*.85)*smoothstep(.205,.165,position.z)+thr*.8); }
-  vH=h; vFur=fur; vCoat=coat; vReg=reg; vRest=position;
+  vH=h; vFur=fur; vCoat=coat; vReg=reg; vRest=position; vGape=comb.w;
   float len=fur.x*uFurMax*uFurLen;
   if(uCollar>.5){ float cd=dot(position-vec3(0.,.272,-.163),vec3(0.,.622,-.783)); if(abs(position.z+.163)<.06) len*=mix(.28,1.,smoothstep(.004,.013,abs(cd))); }
   len*=1.+uPuff*(reg.x>.02?1.1*smoothstep(.02,.2,reg.x):.35*smoothstep(.20,.25,position.y)*(1.-reg.y));   // startled: tail like a bottle brush, hair up along the back
   mat4 bx=getBoneMatrix(skinIndex.x), by=getBoneMatrix(skinIndex.y), bz=getBoneMatrix(skinIndex.z), bw=getBoneMatrix(skinIndex.w);
   mat4 sm=skinWeight.x*bx+skinWeight.y*by+skinWeight.z*bz+skinWeight.w*bw;
-  vec3 n=normalize((sm*vec4(normal,0.)).xyz), c=(sm*vec4(comb,0.)).xyz; { float cl=dot(c,c); c=cl>1e-12?c*inversesqrt(cl):n; }
+  vec3 n=normalize((sm*vec4(normal,0.)).xyz), c=(sm*vec4(comb.xyz,0.)).xyz; { float cl=dot(c,c); c=cl>1e-12?c*inversesqrt(cl):n; }
   vec3 q=position*vec3(95.,95.,80.); vec3 tuft=vec3(sin(q.y+2.*sin(q.z*.7)),sin(q.z+2.*sin(q.x*.9)),sin(q.x+2.*sin(q.y*.8))); c=normalize(c+tuft*.20*smoothstep(.2,.6,fur.x)*(1.-step(.02,reg.x)*.7));
   len*=1.+.16*tuft.x*tuft.y*(1.-step(.02,reg.x)*.8); vec3 wd=uWind-n*dot(uWind,n); c=normalize(c+wd*(1.-reg.y*.6)*(.4+.6*sin(dot(position,vec3(60.,40.,50.))+uRuffle)*.5));
   float lift=mix(.80,.62,smoothstep(.2,.8,h));
@@ -171,8 +171,8 @@ precision highp sampler3D;
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 #include <fog_pars_fragment>
-uniform sampler3D uStrand; uniform float uBare, uShells, uStrandScale, uTrip, uTime, uWhite, uGloss; uniform vec3 uSky, uGround, uSkin;
-centroid varying vec3 vN, vT; varying vec3 vRest, vW; centroid varying float vH, vNook; centroid varying vec4 vFur, vCoat, vReg; centroid varying vec3 vSide; uniform sampler2D uCoat;
+uniform sampler3D uStrand; uniform float uJaw, uBare, uShells, uStrandScale, uTrip, uTime, uWhite, uGloss; uniform vec3 uSky, uGround, uSkin;
+centroid varying vec3 vN, vT; varying vec3 vRest, vW; centroid varying float vH, vNook; varying float vGape; centroid varying vec4 vFur, vCoat, vReg; centroid varying vec3 vSide; uniform sampler2D uCoat;
 FURTINT
 SOFTSUN
 float folds(vec3 p){ // loose skin: creases across the neck, shoulders and forehead, crepe everywhere else
@@ -213,7 +213,7 @@ void main(){
     col=mix(col,col*vec3(.93,.96,1.03),st.g*.3);
   #endif
   // bare skin: nose leather, inner ear, pads; dark liner round the eyes and lips
-  col=mix(col,uSkin*mix(1.,.85,cl.b)*(1.+.5*vReg.w),vFur.w*(1.-.6*vH)*mix(1.,.8,vReg.w)); col=mix(col,vec3(.8,.72,.64)*min(1.,.06+uSkin.r*2.8),vReg.w*smoothstep(.1,.5,vH)*.6); col=mix(col,vec3(.035,.022,.018),vFur.z*mix(.93,.55,uWhite));
+  col=mix(col,uSkin*mix(1.,.85,cl.b)*(1.+.5*vReg.w),vFur.w*(1.-.6*vH)*mix(1.,.8,vReg.w)); col=mix(col,vec3(.8,.72,.64)*min(1.,.06+uSkin.r*2.8),vReg.w*smoothstep(.1,.5,vH)*.6); col=mix(col,vec3(.035,.022,.018),vFur.z*mix(.93,.55,uWhite)); { float gp=smoothstep(.25,.7,vGape)*smoothstep(.06,.3,uJaw); col=mix(col,mix(vec3(.30,.055,.05),vec3(.035,.008,.010),smoothstep(.35,.95,vGape)),gp); }   // an open mouth is dark inside, pink towards the lips
   float sh01=smoothstep(.10,.5,vFur.x); float ao=mix(.68+.32*vFur.y,1.,vReg.w*.55); float self=mix(.34,1.,pow(clamp(vH,0.,1.),.8)); self=mix(1.,self,sh01*.85+.15); if(vFur.x<.05) self=.95;
   #ifndef SHELLS
     self=.93; ao=mix(ao,1.,.6);
@@ -293,11 +293,20 @@ export async function loadCatData() {
   const TA = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, uint32: Uint32Array };
   meta.geo = meta.lods.map(l => { const o = {}; for (const k in l.at) { const a = l.at[k]; o[k] = new TA[a.t](buf, a.off, a.n); } o.nv = l.nv; return o; });
   meta.shell = {}; for (const k in shell) { const t = atob(shell[k]), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); meta.shell[k] = new Uint16Array(b.buffer); }
-  meta.geo.forEach(g => relax(g, meta.bones.map(b => b.name)));
+  meta.geo.forEach(g => { relax(g, meta.bones.map(b => b.name)); gape(g, meta.bones.map(b => b.name)); });
   return _data = meta;
 }
 // Skin between the legs belongs to the trunk, but the sculpt hands it from bone to bone within a few millimetres. Standing upright swings the limbs far from the
 // trunk and that skin tore. Here the limbs let go of the midline and every hand-over in the brisket, the armpits and the groin is spread out.
+// The mouth. In the sculpt the jaw also took the lower half of the lips with it, so an open mouth was one long pulled lip. Here only what is under the line of the lips goes
+// down with the chin. Between the two the skin is pulled open: how far inside the mouth a point lies is kept in the unused fourth number of the comb and painted dark
+function gape(g, names) {
+  const jaw = names.indexOf('jaw'), head = names.indexOf('head'), ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let i = 0; i < g.nv; i++) { let c = -1; for (let k = 0; k < 4; k++) if (g.si[i * 4 + k] === jaw && g.sw[i * 4 + k]) c = k; if (c < 0) continue;
+    const x = Math.abs(g.pos[i * 3]), y = g.pos[i * 3 + 1], f = -g.pos[i * 3 + 2], front = ss(.256, .263, f), lip = x < .006 ? .2962 - x / .006 * .0032 : .2930 + (x - .006) / .0075 * .0015, under = ss(lip + .0002, lip - .0020, y) * (1 - ss(.0070, .0115, x)), was = g.sw[i * 4 + c] / 255, now = Math.min(was, was * (1 - front) + under * front);
+    g.comb[i * 4 + 3] = Math.round(127 * front * Math.min(1, 4.5 * now * (1 - now)) * (1 - ss(.0060, .0095, x)));
+    let h = -1; for (let k = 0; k < 4; k++) if (g.si[i * 4 + k] === head) h = k; const n = Math.round(now * 255), d = g.sw[i * 4 + c] - n; if (h < 0) { if (n * 2 < 255 && d) { for (let k = 0; k < 4; k++) if (!g.sw[i * 4 + k]) { h = k; g.si[i * 4 + k] = head; break; } } } if (h < 0) continue; g.sw[i * 4 + c] = n; g.sw[i * 4 + h] += d; }
+}
 function relax(g, names) {
   const n = g.nv, nb = names.length, at = s => names.indexOf(s), P = g.pos, limb = { [at('humR')]: at('chest'), [at('humL')]: at('chest'), [at('radR')]: at('chest'), [at('radL')]: at('chest'), [at('femR')]: at('spine1'), [at('femL')]: at('spine1') }, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const k = new Float32Array(n), id = new Int32Array(n).fill(-1), L = []; for (let i = 0; i < n; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; const m = ss(.100, .122, y) * (1 - ss(.215, .245, y)) * (1 - ss(.055, .07, x)) * ss(-.16, -.13, z) * (1 - ss(.13, .16, z)); if (m > .01) { k[i] = m; id[i] = L.length; L.push(i); } }
@@ -324,7 +333,7 @@ export class CatModel {
     this.skel.update = () => { this.skel.boneTexture.needsUpdate = true; };
     const shells = this.shells = { low: 10, med: 18, high: 26 }[quality];
     const U = this.uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]);
-    Object.assign(U, { uShells: { value: shells }, uFurLen: { value: def.fur }, uFurMax: { value: data.furMax }, uWind: { value: new V3() }, uRuffle: { value: 0 }, uPuff: { value: 0 }, uBare: { value: 0 }, uCollar: { value: 0 }, uStrand: { value: strandTexture() }, uStrandScale: { value: 17 },
+    Object.assign(U, { uShells: { value: shells }, uFurLen: { value: def.fur }, uFurMax: { value: data.furMax }, uWind: { value: new V3() }, uRuffle: { value: 0 }, uPuff: { value: 0 }, uBare: { value: 0 }, uCollar: { value: 0 }, uJaw: { value: 0 }, uStrand: { value: strandTexture() }, uStrandScale: { value: 17 },
       uTrip: { value: 0 }, uTime: { value: 0 }, uWhite: { value: 0 }, uGloss: { value: 0 }, uCoat: { value: null }, uSky: { value: new THREE.Color(.55, .62, .78) }, uGround: { value: new THREE.Color(.42, .30, .22) }, uSkin: { value: C(def.skin) } });
     const tier = { SOFT: gfx.soft, SSS: gfx.sss, RIM: gfx.rim }, softGL = shell => gfx.soft ? '#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n' + SOFTSUN(...[0, shell ? [0, 5] : [0, 8], shell ? [4, 7] : [8, 12], shell ? [5, 9] : [12, 20]][gfx.soft], true) + '\n#endif' : ''; Object.assign(U, sunU);
     const frag = FRAG.replace('FURTINT', furTint || 'vec3 furTint(vec3 c,vec3 p,float h,vec3 n,vec3 v){ float q=1.-abs(dot(n,v)); return c*mix(vec3(1.),1.6*(.5+.5*cos(6.283*(vec3(0.,.33,.67)+q*1.2+dot(p,vec3(3.))+uTime*.2))),.8)+h*h*q*.4; }');

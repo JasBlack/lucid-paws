@@ -1,5 +1,12 @@
 // How Snow Day looks: a painted winter sky, one snow shader for the whole world, falling flakes, chimney smoke.
 import * as THREE from 'three';
+// one paint for another in finished geometry, before it goes to the graphics card: no wall moves and the random stream is untouched. Used for parts that several levels share.
+// list: [old colour, new colour, layers or null, new layer or null]. A darker shade of the old colour becomes the same shade of the new one
+export function swapPaint(course, list) {
+  const T = list.map(([f, t, l, to]) => { const a = new THREE.Color(f).toArray(); return { a, n: a[0] ** 2 + a[1] ** 2 + a[2] ** 2, t: new THREE.Color(t).toArray(), l, to }; }), seen = new Set();
+  for (const s of [...course.sections, ...(course.movers || []).map(m => m.vis)]) for (const b of [s?.vis, s?.det, s?.soft, s?.farRoof]) { if (!b?.c || seen.has(b)) continue; seen.add(b); const c = b.c.a, l = b.l.a;
+    for (let i = 0; i < b.l.n; i++) { const k = i * 4, r = (c[k] / 255) ** 2, g = (c[k + 1] / 255) ** 2, u = (c[k + 2] / 255) ** 2; for (const q of T) { if (q.l && !q.l.includes(l[i])) continue; const m = (r * q.a[0] + g * q.a[1] + u * q.a[2]) / q.n; if (m < .3 || m > 1.3 || Math.abs(r - m * q.a[0]) > .012 || Math.abs(g - m * q.a[1]) > .012 || Math.abs(u - m * q.a[2]) > .012) continue; for (let j = 0; j < 3; j++) c[k + j] = Math.sqrt(Math.min(1, q.t[j] * m)) * 255; if (q.to != null) l[i] = q.to; break; } } }
+}
 const NOISE = /* glsl */`
 float h3(vec3 p){ uvec3 q=uvec3(ivec3(p)+2048); uint n=q.x*1597334677u^q.y*3812015801u^q.z*2798796415u; n=(n^(n>>15u))*2246822519u; n^=n>>13u; return float(n&0xffffffu)/16777215.; }
 float n3(vec3 p){ vec3 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -15,11 +22,11 @@ export function paintSky({ renderer, scene, M, sky, trip, sunDir, quality, body,
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(es, 0, 0.1, 10).texture, was = sky.env; pm.dispose(); scene.environment = env; sky.env = env; scene.traverse(o => { for (const k of [].concat(o.material || [])) if (k.envMap === was) k.envMap = env; }); for (const k of [M.hard, M.soft]) k.envMap = env; return env;
 }
 export const WINTER = /* glsl */`
-  c=mix(vec3(.62,.86,1.30),vec3(.14,.38,1.02),smoothstep(.0,.75,y)); c=mix(c,vec3(1.30,.72,1.06),exp(-y*6.5)*.85); c=mix(c,vec3(1.70,.92,1.22),exp(-y*9.)*pow(hm,3.)*.8);
-  c+=vec3(1.8,1.35,1.25)*(pow(mu,7.)*.18+pow(mu,40.)*.55+pow(mu,300.)*2.2);
+  c=mix(vec3(.62,.86,1.30),vec3(.14,.38,1.02),smoothstep(.0,.75,y)); c=mix(c,vec3(1.30,.90,.92),exp(-y*6.5)*.85); c=mix(c,vec3(1.80,1.16,.84),exp(-y*9.)*pow(hm,3.)*.8);
+  c+=vec3(1.8,1.38,1.05)*(pow(mu,7.)*.18+pow(mu,40.)*.55+pow(mu,300.)*2.2);
   { vec2 p=d.xz/(d.y+.16); float fade=smoothstep(.01,.12,d.y); vec2 w=vec2(fbm(vec3(p*.7,2.),4),fbm(vec3(p*.7+9.,5.),4))-.5; vec2 q=p*vec2(.62,1.05)+w*1.5; float n=fbm(vec3(q,3.),6), l=fbm(vec3(q+normalize(sun.xz)*.22,3.),6); float m=smoothstep(.50,.74,n)*fade, e=clamp((n-l)*5.+.45,0.,1.);
-    vec3 cc=mix(vec3(.80,.74,1.22),vec3(1.75,1.40,1.62),e)+vec3(1.5,1.1,1.05)*pow(mu,12.)*(1.2-.8*m); c=mix(c,cc,m*.88); }
-  c=mix(c,vec3(1.10,.94,1.40)*mix(.86,1.18,hm),exp(-y*17.)*.62);`;
+    vec3 cc=mix(vec3(.86,.76,1.08),vec3(1.80,1.50,1.40),e)+vec3(1.5,1.1,1.05)*pow(mu,12.)*(1.2-.8*m); c=mix(c,cc,m*.88); }
+  c=mix(c,vec3(1.22,1.02,1.16)*mix(.86,1.18,hm),exp(-y*17.)*.62);`;
 const AT = 'float sA=vTint.a; vec3 sN=inverseTransformDirection(normalize(vNormal),viewMatrix); ';
 // snow lies on whatever faces up. dirt byte: 0 never, 9 glows, 30 is snow, 44 is ice, the rest collects it
 const SNOWY = soft => /* glsl */`{ ${AT} float n1=texture(tNrm,vec3(vWp.xz*.31+vWp.y*.17,1.)).a, n2=texture(tAlb,vec3(vWp.xz*.9,1.)).g;

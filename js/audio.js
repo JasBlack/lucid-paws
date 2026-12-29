@@ -22,7 +22,7 @@ const DUCK = { trip_in: [.45, 2.2], trip_out: [.35, 1.8], win: [.97, 3.2], fanfa
 export function createAudio({ context } = {}) {
   let ctx = context || null, sr = 44100, master, sfx, amb, mus, verb, sfxWet, musWet, sfxOut, musOut, musDuck, ambDuck, volM = 1, volE = 1, trimNow = 1, kind = '', music = null, muted = false, started = false, T = 0;
   const bufs = new Map(), jobs = [], bank = { get: n => bufs.get(n), strings: { oud: [], saz: [], brass: [] } }, last = {}, st = { speed01: 0, trip: 0, height: 0, airborne: false, upright: false, grind: 0, slide: 0, vac: 0, vacPan: 0, boost: 0, lift: 0, sled: 0, sledSurf: 'snow', over: false, mood: 'golden' };
-  const variants = {};                                            // name -> [buffer keys]
+  const own = {}, later = []; const variants = {};                                            // name -> [buffer keys]
   let chase = 0, filed = 0, ceiling = null; const num = (x, d = 0) => Number.isFinite(x) ? x : d, unit = x => Math.min(1, Math.max(0, num(x)));
   const put = (k, a, r = sr) => { const b = ctx.createBuffer(1, a.length, r); b.copyToChannel(a, 0); bufs.set(k, b); return a; };
   // a job makes one sound: `make` returns samples, or a generator that is stepped a slice at a time; `done` files it. Dark sounds are rendered at half rate.
@@ -146,7 +146,7 @@ export function createAudio({ context } = {}) {
     start() {
       if (started) { if (ctx.state !== 'running' && ctx.resume) ctx.resume(); return; }
       try { ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
-      started = true; build(); plan(); music.setMood(st.mood); music.setChase(chase); pack(st.mood); if (ctx.state === 'suspended' && ctx.resume && !context) ctx.resume(); pump(context ? 1e9 : 30); kick(); music.start();
+      started = true; build(); plan(); for (const f of later.splice(0)) f(); music.setMood(st.mood); music.setChase(chase); pack(st.mood); if (ctx.state === 'suspended' && ctx.resume && !context) ctx.resume(); pump(context ? 1e9 : 30); kick(); music.start();
       globalThis.document?.addEventListener('visibilitychange', () => { if (context) return; document.hidden ? ctx.suspend() : ctx.resume(); });
     },
     // what the player hears, as a stream for a recorder; stop() when done
@@ -168,12 +168,18 @@ export function createAudio({ context } = {}) {
       if ((ferryT -= dt) < 0) { ferryT = rnd(48, 95) * A.ferry; shot('ferry', { vol: 0.055, rate: rnd(0.94, 1.03) * (1 - 0.2 * tr), pan: rnd(-0.6, 0.6), lp: 480, wet: 0.9, out: amb }); }
       if (night && (owlT -= dt) < 0) { if (owlN <= 0) { owlN = 4 + Math.floor(rnd(0, 6)); owlP = rnd(-0.8, 0.8); owlT = rnd(9, 26); } else { owlN--; owlT = owlN ? 2.7 : rnd(12, 30); shot('owl', { vol: 0.035, rate: 1 - 0.3 * tr, pan: owlP, lp: 2400, wet: 0.7, out: amb }); } }   // a scops owl keeps its own time
       const idle = Math.max(0, ((st.idle || 0) - 0.72) / 0.28); if (idle > 0 && purrHold < T) api.play('purr', { vol: 0.5 * idle }); else if (!idle && purring && purrHold < T) api.play('purr', { vol: 0 });   // a contented cat
+      for (const k in own) { const v = own[k]; if (v.w && now - v.seen > 0.25) { v.w.g.gain.setTargetAtTime(0, now, 0.15); if (now - v.seen > 1.2) { try { v.w.s.stop(); } catch { /* gone */ } v.w = null; } } }
       if (propT > 0) propT -= dt; else propN = 0; music.update(st);
     },
+    // sounds that come with a level's own activity. make(sr, D) returns samples (D: js/fx/dsp.js); several calls with one name are its variants. o: { vol, duck: [how much, seconds] , loop }
+    add(name, make, o = {}) { const v = own[name] ||= { o, n: 0, late: [] }, k = 'own.' + name + v.n++; Object.assign(v.o, o); const go = () => { if (o.loop) raw(k, () => make(sr, D)); else job(name, k, () => make(sr, D)); }; started ? (go(), kick()) : later.push(go); },
+    // a sound that lasts: call it every frame with how loud it is now, it fades by itself when nobody calls any more
+    hold(name, { vol = 0, rate = 1, pan = 0 } = {}) { const v = own[name]; if (!started || !v) return; const now = ctx.currentTime; if (!v.w && vol > .001) { const w = shot('own.' + name + '0', { vol: .0001, loop: true, pan }); if (w) v.w = w; } if (v.w) { v.w.g.gain.setTargetAtTime(vol * (v.o.vol ?? 1), now, .08); v.w.s.playbackRate.setTargetAtTime(rate, now, .1); v.seen = now; } },
     play(name, o) { if (!started) return; kind = name; trimNow = TRIMS[name + (o?.surf ?? 1)] ?? TRIMS[name] ?? 1; const d = DUCK[name]; if (d && num(o?.vol, 1) > 0.3) duck(d[0], d[1]); try { sound(name, o); } finally { kind = ''; trimNow = 1; } },
   };
   const sound = (name, o) => { {
       o ||= {}; const vol = Math.min(2, Math.max(0, num(o.vol, 1))), rate = Math.min(4, Math.max(0.25, num(o.rate, 1))), surf = o.surf ?? 1, pan = Math.min(1, Math.max(-1, num(o.pan))), j = rnd(0.95, 1.06) * rate, now = ctx.currentTime, tr = st.trip || 0, wet = 0.05 + 0.3 * tr;
+      if (own[name]) { const q = own[name].o; if (q.duck && vol > 0.3) duck(q.duck[0], q.duck[1]); shot(pick(name), { vol: 0.5 * (q.vol ?? 1) * vol, rate: j, pan, wet: 0.12 + wet }); return; }
       switch (name) {
         case 'step': if (now - stepT < 0.028) return; stepT = now; shot(pick(surfOf('step', surf)), { vol: 0.30 * vol * rnd(0.75, 1.1), rate: j * rnd(0.97, 1.03), pan: pan + (stepS = -stepS) * 0.07, wet }); break;
         case 'land': shot(pick(surfOf('land', surf)), { vol: 0.62 * Math.min(1.3, vol), rate: j * (1.06 - 0.12 * Math.min(1, vol)), pan, wet: wet * 1.4 }); break;

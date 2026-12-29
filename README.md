@@ -1,6 +1,6 @@
 # LUCID PAWS by JAS.BLACK
 
-**A 3D cat parkour game across the rooftops of Istanbul.** Someone took your dinner. Chase it over tiles, cables, boats and snow, and mind the catnip: the world does not stay the way it was. By [JAS.BLACK](https://jas.black).
+**A 3D cat parkour game across the rooftops of Istanbul.** Someone took your dinner. The way to it leads over tiles, cables, boats and snow. Mind the catnip: the world does not stay the way it was. By [JAS.BLACK](https://jas.black).
 
 **[Play it: lucid.jas.black](https://lucid.jas.black)**
 
@@ -10,17 +10,33 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 
 ## What is in it
 
-- Eleven levels and Endless Roofs, with secret roads, fast roads and relics
+- Eleven levels, each with its own activity, and Endless Roofs. Every level has a secret road, a fast road and a relic
 - Twelve cats, each with a power of its own
 - A different catnip trip in almost every level, with paths that only exist while it lasts
 - Two bosses: the Gull King and Kartopu the snowball
-- A dare every day, a challenge every week and 32 cat crimes
+- A dare every day, a challenge every week and 40 cat crimes
 - A wardrobe of 31 things to win, from a moustache to butterfly wings. You choose what your cat wears
 - Ghost codes: send one to a friend and let them race you
 
 ![Bosses and trips](docs/bosses-and-trips.jpg)
 
 **Please note:** the trips have strong moving patterns and colour. Choose the gentle trip in the menu if those affect you.
+
+## The levels
+
+| Level | What happens there |
+| --- | --- |
+| Painted Roofs | Chase Haydut, the thief, across the houses of Balat |
+| Grand Bazaar | Hunt eight mice, one of them a king |
+| Morning Catch | Steal breakfast from the gulls and the Gull King |
+| Galata at Dusk | Climb the tower while the clouds rise under you |
+| Snow Day | Snowmen that only move when you look away, then a ride on a baking tray |
+| Duckling Domes | Bring seven lost ducklings home |
+| Night Bazaar | Stay out of the light of the owls |
+| Balloon Dawn | Fly through rings of wind |
+| The Last Tram | Play tag with five street dogs |
+| The Ninth Life | Your own shadow repeats every move you made |
+| Big Red | The vacuum. Pull the plug |
 
 ## Controls
 

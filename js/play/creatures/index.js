@@ -38,6 +38,7 @@ export async function createCreatures({ scene, trip, world, quality = 'high' }) 
   const all = [vacuum, gulls, dot, sardine, scent, lamps, trail, gold, bowl, pigeon, box, cuke, strip, zoom, dizzy, tray, wind, bigred, burst];
   const gullking = createGullking(env), kartopu = createKartopu(env); all.push(gullking, kartopu);   // the bosses: built on their own levels only
   return {
+    env, add(a) { all.push(a); return a; },   // the creatures of js/play/acts: { active, update(dt, time, { cat, trip, camera }) }, built in create()
     gullking, kartopu,
     group, vacuum, gulls, dot, sardine, scent, lamps, burst, trail, gold, bowl, pigeon, box, cuke, strip, zoom, dizzy, tray, wind, hats, HATS, bigred,
     update(dt, time, ctx) { dt = Math.min(.05, Math.max(0, dt || 0)); GU.uT.value += dt; if (ctx.camera) GU.uCam.value.copy(ctx.camera.position); sprites.begin(); for (const a of all) if (a.active) a.update(dt, time, ctx); sprites.end(); },
