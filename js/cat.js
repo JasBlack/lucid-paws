@@ -60,7 +60,7 @@ function rosettes(x, y, f, reg) { const s = reg.head > .5 ? 95 : y < .13 ? 62 : 
 export const CATS = [
   { id: 'pamuk', name: 'Pamuk', breed: 'Turkish Angora', blurb: 'Silk coat, plume tail. Steady paws, never misses a ledge.', eye: ['#c08a2c', '#6a4712'], pupil: .62, fur: 1.15, skin: '#d8b3aa', white: 1, stat: { speed: 1, jump: 1, balance: 1.25 },
     paint(o, x, y, f, reg) { const n = fbm(x * 14, y * 14, f * 14); lerpC(o, K.snowA, K.snowB, n); o.a = .04; } },
-  { id: 'komur', name: 'K\u00f6m\u00fcr', breed: 'Bombay', blurb: 'Black as the bottom of a stove. Mostly a pair of eyes.', eye: ['#d67a24', '#8a3f0c'], pupil: .44, fur: 1, skin: '#1b1618', whisk: '#1a171b', gloss: 1, stat: { speed: 1.02, jump: 1.02, balance: 1.05 },
+  { id: 'komur', name: 'K\u00f6m\u00fcr', breed: 'Bombay', blurb: 'Black as the bottom of a stove. Mostly a pair of eyes.', eye: ['#d67a24', '#8a3f0c'], pupil: .44, fur: 1, skin: '#1b1618', whisk: '#1a171b', gloss: .3, stat: { speed: 1.02, jump: 1.02, balance: 1.05 },
     paint(o, x, y, f, reg) { lerpC(o, K.coal, K.coalB, fbm(x * 18, y * 18, f * 18)); o.a = 0; } },
   { id: 'boncuk', name: 'Boncuk', breed: 'Turkish Van', blurb: 'One green eye, one blue, a borrowed red tail. Stands taller than anyone.', eye: ['#93b86a', '#446a38'], eyeL: ['#6fb0e8', '#2a62ad'], pupil: .42, fur: .95, skin: '#dcb4ab', white: 1, stat: { speed: 1, jump: 1.08, balance: 1 },
     paint(o, x, y, f, reg) { const n = fbm(x * 14, y * 14, f * 14), e = fbm(x * 45 + 2, y * 45, f * 45) - .5, ax = Math.abs(x); lerpC(o, K.vanA, K.vanB, n); o.a = .03; let d = 0;
