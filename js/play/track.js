@@ -21,6 +21,7 @@ export class Track {
   vel(t, out = V()) { const a = this.pos(t - .04), b = this.pos(t + .04, V()); return out.subVectors(b, a).divideScalar(.08); }
   dir(t, out = V()) { const a = this.pos(t - .25, V(), true), b = this.pos(t + .25, V(), true); out.subVectors(b, a).setY(0); return out.lengthSq() > 1e-6 ? out.normalize() : out.set(0, 0, -1); }
   // where along the run is this point? looks near the last answer first
-  find(P, t, back = 1.2, ahead = 3.2) { const go = (a, b) => { let bi = -1, bd = 1e9; for (let i = Math.max(0, a); i <= Math.min(this.n - 1, b); i++) { const d = this.p[i].distanceToSquared(P); if (d < bd) { bd = d; bi = i; } } return [bi / this.hz, Math.sqrt(bd)]; }; const c = Math.round(t * this.hz); let r = go(c - Math.round(back * this.hz), c + Math.round(ahead * this.hz)); if (r[1] > 4.5) { const w = go(0, this.n - 1); if (w[1] < r[1] - 1) r = w; } return r; }
+  find(P, t, back = 1.2, ahead = 3.2) { const go = (a, b) => { let bi = -1, bd = 1e9; for (let i = Math.max(0, a); i <= Math.min(this.n - 1, b); i++) { const d = this.p[i].distanceToSquared(P); if (d < bd) { bd = d; bi = i; } } return [bi / this.hz, Math.sqrt(bd)]; }; const c = Math.round(t * this.hz); let r = go(c - Math.round(back * this.hz), c + Math.round(ahead * this.hz)); if (r[1] > 1.2) { const f = go(c, c + Math.round(14 * this.hz)); if (f[1] < Math.min(1.5, r[1] * .5)) r = f; }   // cut across a roof: further on is where he is
+    if (r[1] > 4.5) { const w = go(0, this.n - 1); if (w[1] < r[1] - 1) r = w; } return r; }
   firm(t, dir = 1) { let [i] = this.#at(t); while (i > 0 && i < this.n - 1 && !(this.m[i] === 'ground' && this.m[i + 1] === 'ground')) i += dir; return i / this.hz; }
 }

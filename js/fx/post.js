@@ -238,7 +238,21 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
       c+=g*uGrain*(1.-.72*gl)*smoothstep(-.05,.12,gl); gl_FragColor=vec4(c,1.); ${gfx.only === 'ao' && AO ? 'gl_FragColor=vec4(vec3(joint(tAO,linZ(texture2D(tDepth,vUv).r)).r),1.);' : gfx.only === 'vol' && VOL ? 'gl_FragColor=vec4(sqrt(joint(tVol,linZ(texture2D(tDepth,vUv).r)).rrr*uVol),1.);' : ''} }`,
     { tMap: T(), tBloom: T(), tShaft: T(), uExposure: look.exposure, uBloom: look.bloom, uShaft: look.shafts, uVig: look.vignette, uGrain: look.grain, uDof: look.dof, uHaze: look.haze, uSat: look.saturation, uContrast: look.contrast, uSunCol: look.sunColor, uShadowTint: look.shadowTint, uHighTint: look.highlightTint, uFrame: { value: 0 }, ...(AO ? { tAO: { value: rtAO[1].texture }, uAO: { value: 1 } } : {}), ...(VOL ? { tVol: { value: rtVol[1].texture }, uVol: { value: 0 } } : {}) }, { ACES_K: '1.24', ACES_S: '.55', ACES_C: '.32' });
 
-  function resize(w, h) {
+  // a picture with few pixels is smoothed (stair steps on edges, the fine dot patterns of fur and soft shadows) and then drawn at the size of the screen with a curve that keeps edges crisp
+  const mSoft = mat(/* glsl */`varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; float lum(vec3 c){ return dot(c,vec3(.30,.59,.11)); }
+    void main(){ vec2 t=uTexel; vec3 M=texture2D(tMap,vUv).rgb, N=texture2D(tMap,vUv+vec2(0.,t.y)).rgb, S=texture2D(tMap,vUv-vec2(0.,t.y)).rgb, E=texture2D(tMap,vUv+vec2(t.x,0.)).rgb, O=texture2D(tMap,vUv-vec2(t.x,0.)).rgb;
+      vec3 A=texture2D(tMap,vUv+vec2(-t.x,t.y)).rgb, B=texture2D(tMap,vUv+t).rgb, C=texture2D(tMap,vUv-t).rgb, D=texture2D(tMap,vUv+vec2(t.x,-t.y)).rgb;
+      vec3 cross_=N+S+E+O, diag=A+B+C+D, tent=(4.*M+2.*cross_+diag)/16., nyq=(4.*M-2.*cross_+diag)/16.;   // nyq: the part that flips from pixel to pixel
+      float m=lum(M), a=lum(A), b=lum(B), c=lum(C), d=lum(D), n=lum(N), s=lum(S), e=lum(E), o=lum(O), lo=min(min(min(a,b),min(c,d)),min(min(n,s),min(m,min(e,o)))), hi=max(max(max(a,b),max(c,d)),max(max(n,s),max(m,max(e,o)))), r=hi-lo;
+      vec3 q=mix(M-nyq,tent,.85*(1.-smoothstep(.05,.15,r)));
+      if(r>max(.05,hi*.11)){ vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03125,.0078)),-7.,7.)*t; vec3 x=.5*(texture2D(tMap,vUv-g/6.).rgb+texture2D(tMap,vUv+g/6.).rgb), y=.5*x+.25*(texture2D(tMap,vUv-g*.5).rgb+texture2D(tMap,vUv+g*.5).rgb); float ly=lum(y); vec3 f=ly<lo||ly>hi?x:y; q=mix(q,f,smoothstep(.05,.16,r)); }
+      gl_FragColor=vec4(q,1.); }`, { tMap: T() });
+  const mUpscale = mat(/* glsl */`varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel;
+    void main(){ vec2 p=vUv/uTexel, c=floor(p-.5)+.5, f=p-c, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2, a=(c-1.)*uTexel, b=(c+w2/w)*uTexel, d=(c+2.)*uTexel;
+      vec3 q=texture2D(tMap,b).rgb*w.x*w.y; float k=w.x*w.y; q+=texture2D(tMap,vec2(b.x,a.y)).rgb*w.x*w0.y; k+=w.x*w0.y; q+=texture2D(tMap,vec2(a.x,b.y)).rgb*w0.x*w.y; k+=w0.x*w.y; q+=texture2D(tMap,vec2(d.x,b.y)).rgb*w3.x*w.y; k+=w3.x*w.y; q+=texture2D(tMap,vec2(b.x,d.y)).rgb*w.x*w3.y; k+=w.x*w3.y;
+      gl_FragColor=vec4(clamp(q/k,0.,1.),1.); }`, { tMap: T() });
+  let rtOut = null, perCss = 2; const buf = new THREE.Vector2();
+  function resize(w, h, ratio = 2) { perCss = ratio; rtOut?.forEach(t => t.setSize(Math.max(2, Math.round(w)), Math.max(2, Math.round(h))));
     W = Math.max(2, Math.round(w)); H = Math.max(2, Math.round(h)); rtScene.setSize(W, H);
     let a = W, b = H; for (let i = 0; i < LEVELS; i++) { const k = (low && i === 0) ? 4 : 2; a = Math.max(1, Math.ceil(a / k)); b = Math.max(1, Math.ceil(b / k)); down[i].setSize(a, b); up[i]?.setSize(a, b); }
     rtShaft.setSize(Math.ceil(W / 4), Math.ceil(H / 4)); rtAO?.forEach(t => t.setSize(Math.ceil(W / 2), Math.ceil(H / 2))); { const k = [0, 4, 3, 2][VOL]; rtVol?.forEach(t => t.setSize(Math.ceil(W / k), Math.ceil(H / k))); } if (rtTrip) sizeTrip();
@@ -277,12 +291,14 @@ export function createPost({ renderer, uniforms, quality, look, own = s => s }) 
     let last = down[LEVELS - 1];
     for (let i = LEVELS - 2; i >= 0; i--) { mUp.uniforms.tMap.value = last.texture; mUp.uniforms.tAdd.value = down[i].texture; const w = [0.8, 0.85, 0.9, 1, 1][i] ?? 1; mUp.uniforms.uTint.value.set(w, w, w); cam.uTexel.value.set(1 / last.width, 1 / last.height); fsq(mUp, up[i]); last = up[i]; }
     mFinal.uniforms.tMap.value = src; mFinal.uniforms.tBloom.value = last.texture; mFinal.uniforms.tShaft.value = rtShaft.texture; mFinal.uniforms.uFrame.value = (mFinal.uniforms.uFrame.value + 1) % 64; cam.uTexel.value.set(1 / W, 1 / H);
-    fsq(mFinal, old.target);
+    renderer.getDrawingBufferSize(buf); const small = !old.target && W < buf.x * .985, soft = !old.target && perCss < 1.7;
+    if (!small && !soft) fsq(mFinal, old.target);
+    else { if (!rtOut) rtOut = [0, 1].map(() => rt({ type: THREE.UnsignedByteType })), rtOut.forEach(t => t.setSize(W, H)); fsq(mFinal, rtOut[0]); mSoft.uniforms.tMap.value = rtOut[0].texture; fsq(mSoft, small ? rtOut[1] : old.target); if (small) { mUpscale.uniforms.tMap.value = rtOut[1].texture; fsq(mUpscale, old.target); } }
     renderer.autoClear = old.auto; renderer.toneMapping = old.tm; renderer.info.autoReset = old.ar;
   }
   // the baked sun maps of the level: without them the air stays plain
   function setAir(U, { base = 20, reach = 70, dens = .006 } = {}) { if (!VOL || !U?.tS1?.value) return; const u = mVol.uniforms; u.tS1.value = U.tS1.value; u.tS2.value = U.tS2.value; u.mS1.value = U.mS1.value; u.mS2.value = U.mS2.value; u.uVAir.value.set(dens, reach, base); volOn = true; }
   // links the trip programs on a tiny target while the loading screen is still up
-  function warm() { const t = rt(); for (const m of [mTrail, mTrip, mShaft, mReach, mReach2]) fsq(m, t); if (auraMesh) { renderer.setRenderTarget(t); renderer.render(auraScene, quadCam); } t.dispose(); }
-  return { fsq, render, resize, warm, setAir, setCat, set saving(v) { saving = !!v; }, get size() { return [W, H]; }, targets: { scene: rtScene, down, up }, dispose() { [rtScene, rtShaft, rtTrip, ...rtAura, ...(rtAO || []), ...(rtVol || []), ...(trail || []), ...down, ...up].forEach(t => t?.dispose()); } };
+  function warm() { const t = rt(); for (const m of [mSoft, mUpscale, mTrail, mTrip, mShaft, mReach, mReach2]) fsq(m, t); if (auraMesh) { renderer.setRenderTarget(t); renderer.render(auraScene, quadCam); } t.dispose(); }
+  return { fsq, render, resize, warm, setAir, setCat, set saving(v) { saving = !!v; }, get size() { return [W, H]; }, targets: { scene: rtScene, down, up }, dispose() { [rtScene, rtShaft, rtTrip, ...rtAura, ...(rtOut || []), ...(rtAO || []), ...(rtVol || []), ...(trail || []), ...down, ...up].forEach(t => t?.dispose()); } };
 }

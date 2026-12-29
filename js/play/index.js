@@ -45,17 +45,19 @@ export function createPlay({ scene, world, player, rig, col, audio, C, data, Cat
     thief(p, dt) {
       const R = rival; if (p.st === 'gone') { return; } const near = track.pos(p.home).distanceTo(player.P);
       if (p.st === 'wait') { const see = S.t < p.b && S.t > p.a - 9 && near < 20; if (see !== R.on) { R.t = p.home; R.show(see); } if (!see) { C.sardine.set({ on: false }); return; }
-        if (near < 4.2 && S.t > p.a - 1.6) { p.st = 'run'; R.rate = 1; p.gap = 1; audio.play('thief_yowl', { vol: .8, pan: pan(R.P) }); R.meow = 1; ui.toast(`${p.d.name || 'Haydut'} stole your dinner`, 'Run it down and pounce'); } }
+        if (near < 4.6 && (S.t > p.a - 1.6 || Math.abs(track.pos(p.home).y - player.P.y) < .8) || S.near && S.t > p.home + .4) { p.st = 'run'; p.age = 0; R.rate = 1.2; for (const q of pieces) if (q.type === 'dot' && q.st === 'on') { q.k = 0; q.st = 'leave'; } audio.play('thief_yowl', { vol: .8, pan: pan(R.P) }); R.meow = 1; ui.toast(`${p.d.name || 'Haydut'} wants your dinner`, 'Run him down and pounce'); } }
       const still = p.st === 'wait' || p.st === 'taunt' || p.st === 'corner', g = R.t - S.t, f = clamp((R.t - p.home) / (p.b - p.home), 0, 1);
       // ran straight past him: he shrugs and leaves with the fish
-      if (p.st !== 'wait' && p.st !== 'fled' && S.near && passed(p)) { p.st = 'fled'; R.flee(away(R.P)); audio.play('hiss', { vol: .6, pan: pan(R.P) }); C.sardine.set({ on: false }); ui.task(null); ui.toast('He got away', 'With your fish'); }
-      if (p.st === 'run') { const want = 1.15 - .85 * clamp(f * 1.35, 0, 1), air = R.mode !== 'ground' && R.mode !== 'rope', q = clamp(1.02 + (want - g) * .55, .5, 1.28); R.rate = damp(R.rate, air ? clamp(q, .85, 1.12) : q, 4, dt); if (g > 3.6 && R.mode === 'ground') { p.st = 'taunt'; R.meow = 1; audio.play('meow', { vol: .5 * vol(R.P), rate: .8, pan: pan(R.P) }); } if (R.t >= p.b - .05) { p.st = 'corner'; p.k = 0; } ui.task('Catch the thief', clamp(1 - g / 3, 0, 1), `${Math.max(0, R.P.distanceTo(player.P)).toFixed(0)} m`); }
-      else if (p.st === 'taunt') { if (g < 2.1) p.st = 'run'; }
-      else if (p.st === 'corner') { if (R.P.distanceTo(player.P) < 5) p.k += dt; if (p.k > 5) { p.st = 'fled'; R.flee(away(R.P)); audio.play('hiss', { vol: .6, pan: pan(R.P) }); C.sardine.set({ on: false }); ui.task(null); ui.toast('He got away', 'With your fish'); } }
+      if (p.st !== 'wait' && p.st !== 'fled' && S.near && passed(p)) { p.st = 'fled'; R.flee(true); audio.play('hiss', { vol: .6, pan: pan(R.P) }); C.sardine.set({ on: false }); ui.task(null); ui.toast('He got away', 'With your fish'); }
+      if (p.st !== 'wait') p.age += dt;
+      if (p.st === 'run') { const want = 1.15 - .85 * clamp(f * 1.35, 0, 1), air = R.mode !== 'ground' && R.mode !== 'rope', q = clamp(1.02 + (want - g) * .55, .5, p.age < 4 ? 1.6 : 1.28); R.rate = damp(R.rate, air ? clamp(q, .85, 1.12) : q, 4, dt); if (g > 3.6 && R.mode === 'ground') { p.st = 'taunt'; R.meow = 1; audio.play('meow', { vol: .5 * vol(R.P), rate: .8, pan: pan(R.P) }); } if (R.t >= p.b - .05) { p.st = 'corner'; p.k = 0; } ui.task('Catch the thief', clamp(1 - g / 3, 0, 1), `${Math.max(0, R.P.distanceTo(player.P)).toFixed(0)} m`); }
+      else if (p.st === 'taunt') { if (g < 2.1 || R.P.distanceTo(player.P) < 3) p.st = 'run'; }
+      else if (p.st === 'corner') { if (R.P.distanceTo(player.P) < 5) p.k += dt; if (p.k > 5) { p.st = 'fled'; R.flee(); audio.play('hiss', { vol: .6, pan: pan(R.P) }); C.sardine.set({ on: false }); ui.task(null); ui.toast('He got away', 'With your fish'); } }
       if (p.st === 'fled') { R.update(dt, ctx, false); if (!R.on) p.st = 'gone'; return; }
       ctx.still = still; R.update(dt, ctx); if (R.on) { C.sardine.set({ pos: R.mouth, on: true, held: true }); C.sardine.object.quaternion.copy(R.headQ).multiply(CROSS); }
       if (p.st !== 'wait') { S.chase = Math.max(S.chase, clamp(.85 - R.P.distanceTo(player.P) * .045, .3, .8)); const c = V().copy(R.P).addScaledVector(UP, .12), d = Math.min(body().distanceTo(c), player.P.distanceTo(R.P)); if (R.P.distanceTo(player.P) < 3.6) S.prey = c;
-        if (d < (player.pounceT > 0 || p.leap > 0 ? .56 : .24)) { p.st = 'fled'; freeze(.75, .16); audio.play('thief_caught', { vol: .9 }); C.burst.confetti(c, 40); C.burst.ring(R.P); C.sardine.set({ on: false }); R.flee(away(R.P)); player.hold = 0; G.gold = true; win(p, 'Thief caught', 800); ui.toast('Dinner is yours again', `${p.d.name || 'Haydut'} will remember this`); } }
+        solid(R); if (d < (player.pounceT > 0 || p.leap > 0 ? .56 : p.st === 'corner' ? .52 : p.age > 6 ? .42 : 0) && p.age > 1.5) { p.st = 'fled'; freeze(.75, .16); audio.play('thief_caught', { vol: .9 }); C.burst.confetti(c, 40); C.burst.ring(R.P); C.sardine.set({ on: false }); R.flee(); player.hold = 0; G.gold = true; win(p, 'Thief caught', 800); ui.toast(`${p.d.name || 'Haydut'} caught`, 'Your dinner is safe. Go and eat it'); } }
+      else if (R.on) solid(R);
       p.leap = player.pounceT > 0 ? .22 : Math.max(0, (p.leap || 0) - dt);
     },
     vac(p, dt) { const VC = p.d.big && C.bigred ? C.bigred : C.vacuum, big = VC === C.bigred && !!C.bigred;
@@ -89,7 +91,9 @@ export function createPlay({ scene, world, player, rig, col, audio, C, data, Cat
   };
   const boss = createBoss({ S, track, player, col, audio, C, ui, G, world, flow, say, win, freeze, pan, vol, body, pieces, gates: () => gates }); Object.assign(run, boss.run);
   const spot = t => { const q = track.pos(t), g = col.ray(V().copy(q).addScaledVector(UP, .3), V(0, -1, 0), 1.2); return g ? g.point.clone() : q; };
-  const away = P => { const d = V().copy(P).sub(player.P).setY(0); return d.lengthSq() > .01 ? d.normalize() : V(1, 0, 0); };
+  // another cat is not air: two bodies, each a line from chest to hips, keep apart
+  const solid = R => { if (player.pounceT > 0 || Math.abs(player.P.y - R.P.y) > .5 || !/ground|air/.test(player.mode)) return; const f = fwd().setY(0).normalize(), g = V(0, 0, -1).applyQuaternion(R.q).setY(0).normalize(), h = R.sit > .5 ? .07 : .17, a = V(), b = V(), n = V(); let bd = 9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { a.copy(player.P).addScaledVector(f, i * .17); b.copy(R.P).addScaledVector(g, j * h); a.sub(b).setY(0); const d = a.length(); if (d < bd) { bd = d; n.copy(a); } }
+    const gap = .27; if (bd >= gap) return; if (bd < .02) n.copy(player.P).sub(R.P).setY(0); if (n.lengthSq() < 1e-6) n.set(-f.z, 0, f.x); n.normalize(); const push = Math.min(gap - bd, .07), w = col.ray(V().copy(player.P).addScaledVector(UP, .2), n, .25 + push); if (!w) player.P.addScaledVector(n, push); const into = player.v.dot(n); if (into < 0) { player.v.addScaledVector(n, -into); player.speed = Math.min(player.speed, Math.hypot(player.v.x, player.v.z)); } };
   const ctx = { cat: player.P, camera: ui.camera, time: 0, still: false };
 
   // ---------------------------------------------------------------- moves that score: heard from the body itself

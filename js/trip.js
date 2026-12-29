@@ -142,8 +142,8 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
   let target = 0, vel = 0, pi = 0, lastDt = 1 / 60, sunFound = false, cssW = 0, cssH = 0, cssD = 1, scale = 1, idle = 0; const gaze = new THREE.Vector2(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), size = new THREE.Vector2();
   function findSun() { scene.traverse(o => { if (!sunFound && (o.isDirectionalLight || o.isSunLight)) { o.getWorldPosition(a); if (o.target) { o.target.getWorldPosition(b); a.sub(b); } if (a.lengthSq() > 1e-6) { uniforms.tripSun.value.copy(a).normalize(); sunFound = true; } } }); }
   function applySize() {
-    const px = cssW * cssH * cssD * cssD, k = Math.min(1, Math.sqrt(MAX_PIXELS[pixels] / Math.max(1, px))) * scale;
-    post.resize(cssW * cssD * k, cssH * cssD * k);
+    const d = cssD * scale, k = Math.min(1, Math.sqrt(MAX_PIXELS[pixels] / Math.max(1, cssW * cssH * d * d)));
+    post.resize(cssW * d * k, cssH * d * k, d * k);
   }
 
   // the director: which scene is on, where the beat is, how deep we are
@@ -172,7 +172,7 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
     setAir(U, o) { post.setAir(U, o); },
     setCat(model) { post.setCat(model); },   // whose outline ripples and glows
     setSun(dir) { uniforms.tripSun.value.copy(dir).normalize(); sunFound = true; },
-    setRenderScale(s) { scale = Math.min(1, Math.max(0.4, s)); if (cssW) applySize(); },
+    get size() { return post.size; },
     get reducedMotion() { return uniforms.tripMotion.value < 1; },
     setReducedMotion(on) { uniforms.tripMotion.value = on ? 0.35 : 1; },
     // the next few seconds of the run, so the patterns can leave the path readable. null: no idea
@@ -200,7 +200,8 @@ export function createTrip({ renderer, scene, camera, quality = 'high', pixels =
         uniforms.tripEye.value.set(gaze.x, gaze.y, (1 - 0.96 * bl * bl) * THREE.MathUtils.smoothstep(L.value, 0.08, 0.5), 1);
       }
     },
-    resize(w, h, dpr = 1) {
+    resize(w, h, dpr = 1, part = 1) {   // dpr: sharpness of the canvas, part: how much of it the scene is drawn with
+      scale = part;
       cssW = w; cssH = h; cssD = dpr; if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr); renderer.getSize(size); if (size.x !== w || size.y !== h) renderer.setSize(w, h, false); applySize();
     },
     render(sc = scene, cam = camera) {

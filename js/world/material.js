@@ -87,7 +87,7 @@ export function createMaterials({ trip, quality, tex, sky, sunDir, level }) {
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, opt.uniforms || {}); if (soft && !opt.water) Object.assign(sh.uniforms, sunU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VP + (opt.vp || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VM() + (opt.vm || ''));
-      let f = sh.fragmentShader; f = f.replace('#include <common>', '#include <common>\n' + FP + (opt.water ? '' : MIC_PARS) + (opt.fp || '')); if (soft && !opt.water) f = f.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n' + SOFTSUN(...[0, [0, 8], [8, 12], [12, 20]][soft]) + '\n#endif\n');
+      let f = sh.fragmentShader; f = f.replace('#include <common>', '#include <common>\n' + FP + (opt.water ? '' : MIC_PARS) + (opt.fp || '')); if (soft && !opt.water) f = f.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n' + SOFTSUN(...[0, [0, 11], [8, 12], [12, 20]][soft]) + '\n#endif\n');
       f = f.replace('#include <map_fragment>', `#include <map_fragment>
         { int L=int(vLay+.5); float l=float(L); vec2 uvw=vUvw, dx=dFdx(vUvw), dy=dFdy(vUvw);
           if(L==16||L==17||L==21){ vec2 id=floor(uvw), fr=uvw-id; float pk=floor(id.x/64.); uint hh=uint(int(id.x)*73+int(id.y)*179+int(pk)*31); hh=(hh^61u)^(hh>>16u); hh*=9u; hh^=hh>>4u; hh*=0x27d4eb2du; hh^=hh>>15u; float c=mod(L==21?float(hh&3u):((hh>>4u)&255u)<175u?pk:float(hh&3u),4.); ${N_('bay')}uvw=(vec2(mod(c,2.),floor(c*.5))+clamp(fr,.006,.994))*.5; dx*=.5; dy*=.5; }

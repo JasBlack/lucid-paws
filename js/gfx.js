@@ -3,7 +3,7 @@
 const T = {
   // aces: filmic tone curve (0 = the AgX one used before)
   //        ao: ambient occlusion pass   vol: marched light in the air   reflect: mirror picture, share of the screen height   caustics   soft: sun penumbra   micro: close-up surface grain and wear   sss: light through ears, cloth, leaves   rim: edge light
-  low:   { aces: 1, ao: 0, vol: 0, reflect: 0,    caustics: 0, soft: 0, micro: 0, sss: 1, rim: 1 },
+  low:   { aces: 1, ao: 0, vol: 0, reflect: 0,    caustics: 0, soft: 1, micro: 0, sss: 1, rim: 1 },
   med:   { aces: 1, ao: 1, vol: 1, reflect: .30,  caustics: 1, soft: 1, micro: 1, sss: 1, rim: 1 },
   high:  { aces: 1, ao: 2, vol: 2, reflect: .50,  caustics: 2, soft: 2, micro: 2, sss: 2, rim: 1 },
   ultra: { aces: 1, ao: 3, vol: 3, reflect: .75,  caustics: 2, soft: 3, micro: 2, sss: 2, rim: 1 },
