@@ -3,7 +3,7 @@
 import * as THREE from 'three'; import { createEcho } from '../creatures/echo.js'; import { CatRig } from '../../catrig.js';
 export const TASK = () => 'Get your shadow back', PUNCH = ['It only wanted to know what it is like'], NEED = () => 1, GOAL = () => 'Get your shadow back', END = p => !p.done ? 'came home without a shadow' : p.hits ? 'got the shadow back' : 'got the shadow back and was not touched once';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const NUM = ['low', 'slide', 'tuck', 'pounce', 'sit', 'idleT', 'grind', 'crouch', 'balance', 'reach', 'meow'], BIT = ['upright', 'heli', 'star'], BOOL = ['grounded', 'wall', 'touch'], HZ = 31, N = 640;
+const NUM = ['low', 'slide', 'tuck', 'pounce', 'sit', 'idleT', 'grind', 'crouch', 'balance', 'reach', 'meow', 'star', 'loaf', 'curl', 'limp', 'chin'], BIT = ['upright'], BOOL = ['grounded', 'wall', 'touch'], HZ = 31, N = 640;
 const blank = () => { const s = { t: 0, P: V(), q: Q(), v: V(), L: V(), lq: Q(), mv: null, c: V(), g: false, look: V(0, 0, -1), wind: V(.4, 0, .3), grip: null, trip: 0, solid: true }; for (const n of NUM) s[n] = 0; for (const n of BIT) s[n] = 0; for (const n of BOOL) s[n] = n === 'grounded'; return s; };
 const FALL = ['You walked into yourself', 'Trodden on by your own shadow', 'Beaten by your own outline'];
 

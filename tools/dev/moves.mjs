@@ -20,7 +20,7 @@ P.aim = null; go('sit and groom', 0, 0, 0, 600, () => ({ wish: V() }), r => P.si
 
 // ---- v4
 const clampZ = z => Math.max(-.7, Math.min(.7, z * 1.5));
-const tr = (n, kw) => { j = 0; go(n, 18, 4.5, 1, 170, i => { const k = { sprint: true, ...kw(i) }; return k; }, () => ev.filter(e => e.startsWith('trick')).length >= 1 && !ev.includes('bail')); };
+const tr = (n, kw) => { j = 0; P.row = {}; go(n, 18, 4.5, 1, 170, i => { const k = { sprint: true, ...kw(i) }; return k; }, () => ev.filter(e => e.startsWith('trick')).length >= 1 && !ev.includes('bail')); };
 tr('double front flip', () => { const k = {}; if (!j && P.mode === 'air' && P.airTime > .05) { j = 1; k.standHit = true; } k.stand = j && P.airTime < .75 && P.mode === 'air'; return k; });
 tr('helicopter', () => { const k = {}; if (!j && P.mode === 'air' && P.airTime > .1) { j = 1; k.standHit = true; k.wish = V(1, 0, 0); } return k; });
 tr('barrel roll', () => { const k = {}; if (!j && P.mode === 'air' && P.airTime > .1) { j = 1; k.standHit = true; k.wish = V(); } return k; });

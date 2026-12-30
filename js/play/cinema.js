@@ -1,7 +1,7 @@
 // The camera crew: the opening shots of a level, and a replay of the best moments for the finish.
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3;
-const NUM = ['low', 'slide', 'tuck', 'pounce', 'sit', 'idleT', 'grind', 'upright', 'crouch', 'balance', 'reach', 'meow'], BOOL = ['grounded', 'wall', 'touch'];
+const NUM = ['low', 'slide', 'tuck', 'pounce', 'sit', 'idleT', 'grind', 'upright', 'crouch', 'balance', 'reach', 'meow', 'star', 'loaf', 'curl', 'limp', 'chin'], BOOL = ['grounded', 'wall', 'touch'];
 
 export function createCinema({ camera, col, track, world, player }) {
   const clear = (a, b) => { const d = V().subVectors(b, a), l = d.length(); return l < .05 || !col.ray(a, d.divideScalar(l), l); };

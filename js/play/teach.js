@@ -30,7 +30,7 @@ export function createTeach({ store, isTouch, player, play, world, audio, mine =
 
   // ---------- heard from the body itself
   const also = (k, f) => { const a = player.ev[k]; player.ev[k] = (...x) => { a?.(...x); if (T.on) f(...x); }; };
-  also('jump', k => { if (k > .6 && (player.I?.jumpHit || st.space > 0)) st.jumped = true; }); also('trick', (k, n, end) => { if (end) st.trick = true; }); also('bail', () => { if (T.at === 'trick') { st.bail = true; line = say('trick'); } });
+  also('jump', k => { if (k > .6 && (player.I?.jumpHit || st.space > 0)) st.jumped = true; }); also('trick', (k, n, end) => { if (end && !/^(spring|wheel)$/.test(k)) st.trick = true; }); also('bail', () => { if (T.at === 'trick') { st.bail = true; line = say('trick'); } });
 
   // first visit, or asked for from the menu. One who gave up half way goes on where they were
   T.begin = on => { const s = store.get(KEY, {}) || {}; if (T.replay) { T.done = {}; T.finished = false; T.replay = false; save(); } else if (!T.on) { T.done = {}; for (const i of IDS) if (s[i]) T.done[i] = 1; T.finished = !!s.all || IDS.every(i => T.done[i]); } T.on = mine && on && !T.finished; Object.assign(st, { moved: 0, zoom: 0, low: 0, wall: false, bail: false, jumped: false, trick: false, space: 0 }); tick = 0; T.at = ''; line = ''; ask(''); };

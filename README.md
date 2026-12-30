@@ -44,7 +44,9 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 | --- | --- |
 | W A S D | Run |
 | Space | Jump, again and again |
-| E in the air | Trick. With a direction: flip or helicat |
+| E in the air | A different trick every time, and others with a direction |
+| E on a wall or a swing bar | Flip off it |
+| E at a full run | Paw spring or catwheel |
 | F or click | Pounce |
 | C | Slide, or roll out of a landing |
 | Shift | Zoomies: tap once the bar is filled. Faster, points count double, until the bar is empty |

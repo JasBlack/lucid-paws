@@ -1,4 +1,5 @@
 // Reasons to come back tomorrow: cat crimes (an album of silly feats) and a daily dare (a level, a twist and a streak).
+import { createBook } from '../tricks.js';
 export const CRIMES = [
   ['knock', 'Gravity inspector', 'Knock 10 things off in one run'], ['eat', 'Grand theft sardine', 'Eat 150 sardines in one run'], ['bop3', 'Air pigeon', 'Bounce off 3 pigeons without landing'], ['front2', 'Front page news', 'Land a double front flip'],
   ['spin3', 'Washing machine', 'Land any triple spin'], ['heli', 'Helicatter', 'Land a helicat'], ['flat', 'Flat cat', 'Land on your face'], ['cuke', 'That was no snake', 'Meet a cucumber'],
@@ -17,12 +18,12 @@ export const TWISTS = [
 ];
 const day = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), mix = n => { n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d); n = Math.imul(n ^ n >>> 12, 0x297a2d39); return (n ^ n >>> 15) >>> 0; };
 export function createExtras({ store, levels, onCrime }) {
-  const got = store.get('crimes', {}), n = store.get('counts', {}); let run = {};
+  const got = store.get('crimes', {}), n = store.get('counts', {}); let run = {}; const book = createBook(store);
   const X = { got, open: () => true, count: () => CRIMES.filter(c => got[c.id]).length,
     crime(id) { if (got[id]) return false; const c = CRIMES.find(c => c.id === id); if (!c) return false; got[id] = 1; store.set('crimes', got); onCrime(c); return true; },
     // things that happen; key counts live for one run, `life` ones for ever
     did(k, v = 1) { run[k] = (run[k] || 0) + v; if (k === 'box' || k === 'gull') { n[k] = (n[k] || 0) + v; store.set('counts', n); } if (k === 'knock' && run.knock >= 10) X.crime('knock'); if (k === 'eat' && run.eat >= 150) X.crime('eat'); if (k === 'meow' && run.meow >= 10) X.crime('meow'); if (k === 'box' && n.box >= 10) X.crime('fits'); if (k === 'gull' && n.gull >= 3) X.crime('gull'); },
-    trick(kind, k) { if (kind === 'front' && k >= 2) X.crime('front2'); if (k >= 3) X.crime('spin3'); if (kind === 'heli') X.crime('heli'); }, newRun() { run = {}; },
+    book, trick(kind, k) { if (kind === 'front' && k >= 2) X.crime('front2'); if (k >= 3) X.crime('spin3'); if (kind === 'heli') X.crime('heli'); return book.learn(kind); }, newRun() { run = {}; },
     // ---- the dare of the day: the same for everyone on the same date
     dare(at = day()) { const a = mix(at * 2 + 77), b = mix(at * 7 + 5), L = levels.filter(l => X.open(l.id)), l = L[a % L.length], t = TWISTS[b % TWISTS.length]; return { day: at, level: l, twist: t }; },
     get streak() { const s = store.get('dare', null); return s && day() - s.day <= 1 ? s.streak : 0; }, get doneToday() { return store.get('dare', null)?.day === day(); },
