@@ -7,14 +7,14 @@ export function createMixer({ audio, store, mute, toggle }) {
 .mixer{display:flex;gap:6px;flex-wrap:nowrap}.vol{position:relative;display:block;width:148px;height:44px;font-size:18px;color:var(--w);background:linear-gradient(90deg,var(--blue) var(--v),var(--ink) var(--v));cursor:pointer;touch-action:pan-y}
 .vol span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font:800 18px/1 var(--S);pointer-events:none}.vol b{font:inherit;color:var(--lemon)}
 .vol input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:pan-y}.vol:focus-within{outline:3px solid var(--w);outline-offset:3px}.vol:has(input:not(:focus-visible)):not(.pad){outline:none}
-#opts{flex-wrap:wrap;align-content:flex-start;align-self:start}#opts .mixer{order:1;flex:0 0 100%;justify-content:flex-end}
+
 #pause .mixer{gap:10px;align-items:center}#pause .mixer .soft{padding:0;white-space:nowrap;margin-right:4px}#pause .vol:focus-within{outline-color:var(--blue)}.vol.pad{outline:3px solid var(--w)!important;outline-offset:3px}#pause .vol.pad{outline-color:var(--blue)!important}
-@media(max-width:760px){#opts{flex-wrap:nowrap}#opts .mixer{flex:none}#opts .vol{width:92px;height:40px}#opts .vol span{padding:0 8px;font-size:16px}#pause .vol{width:0;flex:1 1 92px;max-width:130px}#pause .mixer{gap:8px}}
-@media(min-width:761px) and (max-height:820px){#opts{flex-wrap:nowrap;width:max-content;max-width:none;justify-self:end}#opts>*{flex:none}#opts .mixer{flex:none;order:0}#opts .vol{width:100px}#opts .vol span{padding:0 9px;font-size:16px}}
-@media(min-width:560px) and (max-width:760px) and (orientation:portrait){#opts{width:max-content;max-width:none}#opts>*{flex:none}#opts #qual{flex:none;order:0;width:auto}}
-@media(max-width:559px) and (orientation:portrait){#opts{flex-wrap:wrap;width:206px;max-width:206px}#opts>.soft{flex:1 1 40%}#opts .mixer{flex:0 0 100%;order:1}#opts .vol{width:0;flex:1 1 0}}
-@media(max-width:559px) and (max-height:760px) and (orientation:portrait){#opts .mixer{display:none}}
-@media(max-width:389px) and (orientation:portrait){#opts{width:176px;max-width:176px}#opts .vol span{padding:0 6px;font-size:14px}}
+@media(max-width:760px){#pause .vol{width:0;flex:1 1 92px;max-width:130px}#pause .mixer{gap:8px}}
+
+
+
+
+
 @media(max-height:480px){#pause .mixer{grid-column:1/3}#pause .vol{height:36px}}`; document.head.append(css);
   const val = {}, bars = { music: [], effects: [] };
   const num = v => { v = Math.round(+v); return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : BASE; };
@@ -33,7 +33,7 @@ export function createMixer({ audio, store, mute, toggle }) {
   // gamepad: true while the pad is busy with a slider
   let at = -1, was = 0, next = 0, held = 0, where = '';
   function pad(g) {
-    const c = document.body.classList, here = c.contains('paused') ? 'pause' : c.contains('menu') && !c.contains('album') ? 'opts' : ''; if (here !== where) { where = here; at = -1; show([]); } if (!here) return false;
+    const c = document.body.classList, here = c.contains('paused') ? 'pause' : c.contains('menu') && c.contains('sets') ? 'opts' : ''; if (here !== where) { where = here; at = -1; show([]); } if (!here) return false;
     const B = i => g.buttons[i]?.pressed ? 1 : 0, list = [...document.querySelectorAll(`#${here} .vol`)], now = B(12) | B(13) << 1 | B(14) << 2 | B(15) << 3, hit = now & ~was, t = performance.now(); was = now; if (!list.length) return false;
     if (hit & 3) { at = at < 0 ? 0 : at + (hit & 1 ? -1 : 1); if (at >= list.length) at = -1; else if (at < -1) at = -1; show(list); return true; }
     if (held) { if (B(1)) return true; held = 0; } if (at < 0) return false; if (B(1)) { at = -1; show(list); held = 1; return true; }

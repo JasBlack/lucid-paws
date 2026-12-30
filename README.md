@@ -50,7 +50,7 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 | Shift | Zoomies: tap once the bar is filled. Faster, points count double, until the bar is empty |
 | Q | Meow, starfish in the air |
 | R | Last checkpoint, hold to start over |
-| V / P | Look behind / slow motion |
+| V / P | Look behind / slow motion without the screen text. Slow motion with the controls on is in the pause menu, also on phones |
 
 Gamepad and touch work too.
 
