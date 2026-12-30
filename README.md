@@ -10,11 +10,11 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 
 ## What is in it
 
-- Eleven levels, each with its own activity, and Endless Roofs. Every level has a secret road, a fast road and a relic
-- Twelve cats, each with a power of its own
+- Nine levels, each with its own activity, and Endless Roofs. Every level has a secret road, a fast road and a relic
+- Nine cats, each with a power of its own, and nine lives to spend
 - A different catnip trip in almost every level, with paths that only exist while it lasts
 - Two bosses: the Gull King and Kartopu the snowball
-- A dare every day, a challenge every week and 40 cat crimes
+- A dare every day, a challenge every week and 39 cat crimes
 - A wardrobe of 31 things to win, from a moustache to butterfly wings. You choose what your cat wears
 - Ghost codes: send one to a friend and let them race you
 
@@ -27,16 +27,14 @@ Free, no account needed. Your stars, hats and times are kept in your own browser
 | Level | What happens there |
 | --- | --- |
 | Painted Roofs | Chase Haydut, the thief, across the houses of Balat |
-| Grand Bazaar | Hunt eight mice, one of them a king |
 | Morning Catch | Steal breakfast from the gulls and the Gull King |
-| Galata at Dusk | Climb the tower while the clouds rise under you |
 | Snow Day | Snowmen that only move when you look away, then a ride on a baking tray |
+| Grand Bazaar | After closing time: hunt eight mice, one of them a king, and stay out of the light of the owls |
 | Duckling Domes | Bring seven lost ducklings home |
-| Night Bazaar | Stay out of the light of the owls |
 | Balloon Dawn | Fly through rings of wind |
 | The Last Tram | Play tag with five street dogs |
-| The Ninth Life | Your own shadow repeats every move you made |
 | Big Red | The vacuum. Pull the plug |
+| The Ninth Life | Your own shadow repeats every move you made |
 
 ## Controls
 

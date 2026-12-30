@@ -16,7 +16,7 @@ The course is an imagined stretch of Istanbul. The tower and mosques are origina
 
 ## Cats
 
-The cat model (`assets/cat-data.js`, `assets/cat.json`) was sculpted in code for this game by `tools/sculpt_cat.py`. The twelve breeds are shaped from it in `js/breeds.js`. Fur, coat patterns, skeleton and movement are also generated in code.
+The cat model (`assets/cat-data.js`, `assets/cat.json`) was sculpted in code for this game by `tools/sculpt_cat.py`. The breeds are shaped from it in `js/breeds.js`. Fur, coat patterns, skeleton and movement are also generated in code.
 
 ## Music
 

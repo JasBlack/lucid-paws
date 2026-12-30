@@ -93,7 +93,7 @@ export function createPlay({ scene, world, player, rig, col, audio, C, data, Cat
   };
   // ---------------------------------------------------------------- what an activity of its own (js/play/acts) may use
   const down = V(0, -1, 0), K = { S, G, C, V, UP, track, player, rig, col, audio, ui, world, scene, camera, trip, level, quality, hops, data, CatModel, CatRig, coat, furTint, flow, pieces, say, win, freeze, pan, vol, body, clamp, damp, rnd, fwd,
-    get time() { return time; }, tier: level.tier || 1, hard: clamp(((level.tier || 1) - 1) / 10, 0, 1),      // 0 on the first level, 1 on the last
+    get time() { return time; }, tier: level.tier || 1, hard: clamp(((level.tier || 1) - 1) / 8, 0, 1),      // 0 on the first level, 1 on the last
     // the ground under a point, or null: { point, normal, surf }
     floor(p, up = .5, far = 1.6) { const h = col.ray(V(p.x, p.y + up, p.z), down, up + far); return h && !h.back && h.normal.y > .75 ? h : null; },
     clear(a, b) { const d = V().subVectors(b, a), l = d.length(); return l < 1e-3 || !col.ray(a, d.divideScalar(l), l); },

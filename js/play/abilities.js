@@ -1,7 +1,7 @@
 // One thing each cat does that the others do not. Everything here is a bonus: no level needs it, and Pamuk runs, jumps and climbs exactly as he always did.
 // The numbers sit on the cat's stat (stat.perk), so js/player.js reads them where they matter and does nothing when they are missing.
 import * as THREE from 'three';
-import { CATS } from '../cat.js';
+import { ALL_CATS } from '../cat.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 export const PERKS = {
   pamuk: { id: 'cool', chain: 5.2, name: 'Cool head', line: 'Style chains wait for him, half as long again.' },
@@ -17,7 +17,7 @@ export const PERKS = {
   benek: { id: 'dash', dash: 1, name: 'Flying start', line: 'Full speed from the first step.' },
   lale: { id: 'luck', luck: 5, name: 'Lucky cat', line: 'Every fifth sardine pays extra.' },
 };
-for (const c of CATS) if (c.stat) c.stat.perk = PERKS[c.id];
+for (const c of ALL_CATS) if (c.stat) c.stat.perk = PERKS[c.id];
 
 export function createAbilities({ player, col, audio, C, play, G, props, toast, snapCam }) {
   const B = C.burst, blue = 0x2f6bff, pink = 0xff4f93, lemon = 0xeaff3b, turq = 0x1fd6d2, safe = V(), last = V(); let safeYaw = 0, hasSafe = false, used = -1, kick = 0, kicks = 0, puffT = 0, slam = 0, cool = 0, gliding = false, t = 0, ate = 0, seen = 0, still = 0;

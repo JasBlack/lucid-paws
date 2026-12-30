@@ -66,7 +66,7 @@ export function createAudio({ context } = {}) {
     owl: t => job('owl', 'owl', () => D.owl(sr / 2), sr / 2, t), lamp: t => job('lamp', 'lamp', () => D.lamp_(sr), sr, t),
     burner: t => raw('burner', () => D.burner(sr / 2), sr / 2, t), tray: t => raw('tray', () => D.trayLoop_(sr / 2), sr / 2, t),
   };
-  const KIT = { golden: [], tower: [], night: ['owl', 'lamp'], dream: [], domes: [], market: [], harbour: [], snow: ['tray'], tram: [], balloons: ['burner'], bigred: ['tray'], endless: [], film: [] }, made = new Set();
+  const KIT = { golden: [], tower: [], night: ['owl', 'lamp'], dream: [], domes: [], market: ['owl', 'lamp'], harbour: [], snow: ['tray'], tram: [], balloons: ['burner'], bigred: ['tray'], endless: [], film: [] }, made = new Set();
   MAKE.king = t => BOSS.boss(BOSS.king, job, sr, t); KIT.harbour.push('king'); MAKE.kartopu = t => BOSS.boss(BOSS.kartopu, job, sr, t); KIT.snow.push('kartopu');   // the bosses bring their own voices
   const need = (k, tag = k) => { if (!started || made.has(k) || !MAKE[k]) return; made.add(k); MAKE[k](tag); if (tag === k) urgent(k); kick(); }, pack = m => { for (const k of KIT[m]) need(k, m); urgent(m); };
   let idling = false; const kick = () => { if (context) return pump(1e9); if (idling) return; idling = true; const idle = () => { pump(7); if (jobs.length) setTimeout(idle, 12); else idling = false; }; setTimeout(idle, 12); };

@@ -5,11 +5,11 @@ export const CRIMES = [
   ['spin3', 'Washing machine', 'Land any triple spin'], ['heli', 'Helicatter', 'Land a helicat'], ['flat', 'Flat cat', 'Land on your face'], ['cuke', 'That was no snake', 'Meet a cucumber'],
   ['post', 'Express delivery', 'Leave by cardboard box'], ['fits', 'If I fits', 'Sit in 10 boxes'], ['tray', 'Tray service', 'Land a jump on a baking tray'], ['dot', 'It was right there', 'Catch the red dot'],
   ['thief', 'Citizen arrest', 'Catch the dinner thief'], ['vac', 'Not today', 'Outrun a vacuum'], ['gull', 'Air traffic control', 'Swat 3 gulls'], ['meow', 'Breakfast at 5', 'Meow 10 times in one run'],
-  ['seven', 'Used them all', 'Lose all seven lives'], ['x9', 'Show off', 'Reach a x9 chain'], ['purr', 'Purrfect', 'Earn a Purrfect rank'], ['ghost', 'Beside myself', 'Beat your own ghost'],
+  ['seven', 'Used them all', 'Lose all nine lives'], ['x9', 'Show off', 'Reach a x9 chain'], ['purr', 'Purrfect', 'Earn a Purrfect rank'], ['ghost', 'Beside myself', 'Beat your own ghost'],
   ['bite', 'Love bite', 'Pet the cat once too often'], ['splash', 'Not a swimmer', 'Fall in the sea'], ['legs', 'Middle management', 'Walk 25 m on two legs'], ['three', 'It is 3 am', 'Play between 3 and 4 at night'], ['ten', 'Every dinner', 'Finish every level'],
   ['red300', 'Fast food', 'Outrun Big Red for 300 m on Endless Roofs'], ['clean', 'Always on my feet', 'Finish without falling'], ['hat', 'Dressed for dinner', 'Finish wearing a hat'], ['dare', 'Dared', 'Win a daily dare'], ['red', 'Unplugged', 'Switch off Big Red'],
-  ['mice', 'Cat and mice', 'Catch five mice in the Grand Bazaar'], ['flood', 'Head above the clouds', 'Outclimb the clouds at Galata'], ['snowmen', 'Heads will roll', 'Win the snowball fight on Snow Day'], ['ducklings', 'Foster cat', 'Bring the ducklings home'],
-  ['owls', 'Nobody was here', 'Get past the owls unseen'], ['rings', 'Loop the loops', 'Fly the rings at Balloon Dawn'], ['pack', 'Not it', 'Lose the dogs on The Last Tram'], ['echo', 'One step ahead', 'Outrun your own shadow'],
+  ['mice', 'Cat and mice', 'Catch the mice in the Grand Bazaar'], ['snowmen', 'Heads will roll', 'Win the snowball fight on Snow Day'], ['ducklings', 'Foster cat', 'Bring the ducklings home'],
+  ['owls', 'Nobody was here', 'Get past the bazaar owls unseen'], ['rings', 'Loop the loops', 'Fly the rings at Balloon Dawn'], ['pack', 'Not it', 'Lose the dogs on The Last Tram'], ['echo', 'One step ahead', 'Outrun your own shadow'],
   ['king', 'Regime change', 'Dethrone the Gull King in the harbour'], ['snowball', 'Snow joke', 'Send Kartopu into seven taxis'],
 ].map(([id, name, how]) => ({ id, name, how }));
 export const TWISTS = [

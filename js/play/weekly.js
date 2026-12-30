@@ -7,6 +7,8 @@ const PLACES = ['golden', 'domes', 'market', 'tower', 'harbour', 'night', 'snow'
 const TWIST = ['moon', 'zoom', 'mirror', 'one', 'nip', 'fast'], PAIRS = { moon: ['mirror', 'nip', 'fast'], zoom: ['mirror', 'moon', 'nip'], mirror: ['moon', 'zoom', 'fast'], one: ['moon', 'zoom', 'nip'], nip: ['mirror', 'moon', 'zoom'], fast: ['moon', 'nip', 'mirror'] };
 // each round of the table goes through everything once, in a new order, and never starts with what the last one ended with
 const shuffled = (list, round, salt) => { const go = r => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = mix(r * 131 + i * 17 + salt) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }, a = go(round), b = go(round - 1); if (a[0] === b[b.length - 1]) [a[0], a[1]] = [a[1], a[0]]; return a; };
+// two levels are closed now. Their turns go to others, so every other week stays what it was: the first of a shuffled row that is not next door (closed ones count as whatever they become)
+const CLOSED = ['tower', 'night'], placeOf = (n, deep = 0) => { const p = from(PLACES, n, 11); if (!CLOSED.includes(p)) return p; const near = [n - 2, n - 1, n + 1, n + 2].map(k => { const q = from(PLACES, k, 11); return CLOSED.includes(q) ? k < n && deep < 3 ? placeOf(k, deep + 1) : '' : q; }); return shuffled(PLACES.filter(q => !CLOSED.includes(q) && q !== 'endless'), n, 29).find(q => !near.includes(q)); };
 const from = (list, n, salt) => shuffled(list, Math.floor(n / list.length), salt)[n % list.length];
 
 export const weekNow = (t = Date.now()) => Math.floor((t - T0) / WEEK), weekStart = n => T0 + n * WEEK, weekEnd = n => weekStart(n + 1);
@@ -16,7 +18,7 @@ export const MEDALS = ['', 'Bronze', 'Silver', 'Gold'];
 
 // levels: LEVELS from world/levels.js (names and star times)
 export function weekOf(n, levels) {
-  const level = from(PLACES, n, 11), endless = level === 'endless', L = levels.find(l => l.id === level); let a = from(TWIST, n, 503); if (endless && a === 'one') a = ['zoom', 'fast', 'nip'].find(t => t !== from(TWIST, n - 1, 503) && t !== from(TWIST, n + 1, 503));          // lives do not count on Endless Roofs
+  const level = placeOf(n), endless = level === 'endless', L = levels.find(l => l.id === level); let a = from(TWIST, n, 503); if (endless && a === 'one') a = ['zoom', 'fast', 'nip'].find(t => t !== from(TWIST, n - 1, 503) && t !== from(TWIST, n + 1, 503));          // lives do not count on Endless Roofs
   const also = n % 5 === 1 || n % 5 === 3 ? PAIRS[a][mix(n * 3 + 9) % 3] : '', tw = [a, also].filter(Boolean).map(id => TWISTS.find(t => t.id === id)), k = tw.reduce((p, t) => p * t.k, 1), map = endless ? mix(n * 5 + 1) % 7 : 0;
   // three targets: seconds, or metres on Endless Roofs. Bronze asks you to finish with some dignity, gold for a very good run
   const T = L?.medals?.time || 90, far = m => Math.round(m * (a === 'mirror' || also === 'mirror' ? .8 : 1) * (tw.some(t => t.id === 'zoom' || t.id === 'moon') ? 1.2 : 1) / 10) * 10, goals = endless ? [150, 300, 500].map(far) : [1.55, 1.2, .97].map(x => Math.round(T * k * x));

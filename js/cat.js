@@ -57,7 +57,8 @@ function mackerel(x, y, f, reg) { const n = fbm(x * 20 + 5, y * 20, f * 20) - .5
 function rosettes(x, y, f, reg) { const s = reg.head > .5 ? 95 : y < .13 ? 62 : 46, wx = fbm(x * 40, y * 40, f * 40) - .5, X = x * s * .7 + wx * .35, Y = y * s + wx * .3, F = f * s * .74; let b = 9, id = 0; const i = Math.floor(X), j = Math.floor(Y), k = Math.floor(F);
   for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let d = -1; d < 2; d++) { const u = i + a, v = j + c, w = k + d, h = hash(u, v, w), q = Math.hypot(u + .5 + (h - .5) * .5 - X, v + .5 + (hash(v, w, u) - .5) * .5 - Y, w + .5 + (hash(w, u, v) - .5) * .5 - F); if (q < b) { b = q; id = h; } }
   const big = s < 50, gap = big ? ss(.42, .52, noise(X * 1.7 + 3, Y * 1.7, F * 1.7 + id * 9)) : 0, ring = big ? ss(.19, .27, b) * ss(.56, .49, b) * (1 - gap * .75) : ss(.42, .34, b); return [ring, big ? ss(.30, .20, b) : 0]; }
-export const CATS = [
+// every cat there ever was: race codes, ghosts and boards still know the three that are away. CATS are the nine you can choose
+export const ALL_CATS = [
   { id: 'pamuk', name: 'Pamuk', breed: 'Turkish Angora', blurb: 'Silk coat, plume tail. Steady paws, never misses a ledge.', eye: ['#c08a2c', '#6a4712'], pupil: .62, fur: 1.15, skin: '#d8b3aa', white: 1, stat: { speed: 1, jump: 1, balance: 1.25 },
     paint(o, x, y, f, reg) { const n = fbm(x * 14, y * 14, f * 14); lerpC(o, K.snowA, K.snowB, n); o.a = .04; } },
   { id: 'komur', name: 'K\u00f6m\u00fcr', breed: 'Bombay', blurb: 'Black as the bottom of a stove. Mostly a pair of eyes.', eye: ['#d67a24', '#8a3f0c'], pupil: .44, fur: 1, skin: '#1b1618', whisk: '#1a171b', gloss: .3, stat: { speed: 1.02, jump: 1.02, balance: 1.05 },
@@ -90,6 +91,9 @@ export const CATS = [
   { id: 'lokum', name: 'Lokum', breed: 'Sphynx', blurb: 'No coat, no fear. Quickest thing on the skyline.', eye: ['#a9c9b4', '#4f8a86'], pupil: .4, fur: 1, skin: '#c9a3a0', bare: 1, stat: { speed: 1.08, jump: 1, balance: 1 },
     paint(o, x, y, f, reg) { const n = fbm(x * 24, y * 24, f * 24), m = ss(.50, .58, fbm(x * 9 + 4, y * 9 + 1, f * 9)); lerpC(o, C('#e3d6d5'), C('#d3c3c2'), n); mixC(o, C('#85808c'), m * .7 * (reg.head > .5 ? ss(.318, .336, y) : ss(.18, .22, y))); mixC(o, C('#d6b0ae'), Math.max(reg.ear * .6, ss(.05, .02, y) * .7)); o.a = 0; } },
 ];
+// an eyelid: half a ball in the colour of the coat, with a dark curved line where the lashes meet once it is shut
+const lidGeo = r => { const g = new THREE.SphereGeometry(r, 28, 36, 0, Math.PI), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r + .14 - .34 * x * x, l = Math.exp(-((y / .10) ** 2)), k = (y < 0 ? .90 : 1) * (1 - .90 * l); c.fill(k, i * 3, i * 3 + 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+export const AWAY = ['pamuk', 'huysuz', 'benek'], CATS = ALL_CATS.filter(c => !AWAY.includes(c.id));
 
 // ---- the coat as a picture ---------------------------------------------------------------------
 // The fur layers use few, large triangles: stripes and spots painted on their corners would blur. So trunk, legs and tail get a picture as well, seen from the side, one half
@@ -356,7 +360,7 @@ export class CatModel {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + EYE_FRAG_PARS).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + EYE_FRAG.replaceAll('uSide', '1.')); };
       const o = new THREE.Mesh(g, m); o.receiveShadow = true; const base = new V3(s * e.pos[0], e.pos[1], e.pos[2]), dir = new V3(s * .16, e.dir[1] * .6, e.dir[2]).normalize();
       const at = { obj: o, bone: this.index.head, m: new THREE.Matrix4(), base, dir, side: s }; o.matrixAutoUpdate = false; o.frustumCulled = false; this.group.add(o); this.att.push(at); this.eyes.push(at); this.#aim(at, 0, 0);
-      const lm = this.lidMat ||= new THREE.MeshStandardMaterial({ color: '#666', roughness: .9, side: THREE.DoubleSide }), lid = new THREE.Mesh(this.lidGeo ||= new THREE.SphereGeometry(e.r + .0007, 28, 14, 0, Math.PI), lm);
+      const lm = this.lidMat ||= new THREE.MeshStandardMaterial({ color: '#666', roughness: .9, side: THREE.DoubleSide, vertexColors: true }), lid = new THREE.Mesh(this.lidGeo ||= lidGeo(e.r + .0007), lm);
       const la = { obj: lid, bone: this.index.head, m: new THREE.Matrix4(), base, dir, side: s }; lid.matrixAutoUpdate = false; lid.frustumCulled = false; this.group.add(lid); this.att.push(la); (this.lids ||= []).push(la);
     }
   }
@@ -382,7 +386,7 @@ export class CatModel {
   setCoat(def) {
     this.def = def; this.#breed(def); const g = this.src, o = new THREE.Color(), a = this.coat.array, reg = {}; o.a = 0;
     for (let i = 0; i < g.nv; i++) { reg.tail = g.reg[i * 4] / 255; reg.head = g.reg[i * 4 + 1] / 255; reg.ear = g.reg[i * 4 + 2] / 255; reg.inner = g.reg[i * 4 + 3] / 255; def.paint(o, g.pos[i * 3], g.pos[i * 3 + 1], -g.pos[i * 3 + 2], reg); a[i * 4] = o.r; a[i * 4 + 1] = o.g; a[i * 4 + 2] = o.b; a[i * 4 + 3] = o.a; }
-    this.coat.needsUpdate = true; this.uniforms.uCoat.value = coatTexture(def, this.data.geo[0]); this.uniforms.uFurLen.value = def.fur * this.hairK; this.uniforms.uBare.value = def.bare ? 1 : 0; this.uniforms.uSkin.value.copy(C(def.skin)); this.eyeU.uIris.value.copy(C(def.eye[0])); this.eyeU.uIris2.value.copy(C(def.eye[1])); this.eyeL.uIris.value.copy(C((def.eyeL || def.eye)[0])); this.eyeL.uIris2.value.copy(C((def.eyeL || def.eye)[1])); this.basePupil = def.pupil; def.paint(o, .022, .326, .25, { tail: 0, head: 1, ear: 0, inner: 0 }); { const k = def.sulk ? .5 : 1; this.lidMat.color.setRGB(o.r * .7 * k, o.g * .66 * k, o.b * .64 * k); }
+    this.coat.needsUpdate = true; this.uniforms.uCoat.value = coatTexture(def, this.data.geo[0]); this.uniforms.uFurLen.value = def.fur * this.hairK; this.uniforms.uBare.value = def.bare ? 1 : 0; this.uniforms.uSkin.value.copy(C(def.skin)); this.eyeU.uIris.value.copy(C(def.eye[0])); this.eyeU.uIris2.value.copy(C(def.eye[1])); this.eyeL.uIris.value.copy(C((def.eyeL || def.eye)[0])); this.eyeL.uIris2.value.copy(C((def.eyeL || def.eye)[1])); this.basePupil = def.pupil; def.paint(o, .022, .326, .25, { tail: 0, head: 1, ear: 0, inner: 0 }); { const k = def.sulk ? .5 : 1; this.lidMat.color.setRGB(o.r * .92 * k, o.g * .88 * k, o.b * .85 * k); }
     this.uniforms.uWhite.value = def.white || 0; this.uniforms.uGloss.value = def.gloss || 0;
     if (this.hat) this.wear(this.hat); this.att = this.att.filter(t => { if (t.collar) this.group.remove(t.obj); return !t.collar; }); this.uniforms.uCollar.value = def.collar ? 1 : 0; if (def.collar) this.#collar(def.collar);
   }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { createOwls } from '../creatures/owls.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const NEED = d => d.need || 4, TASK = p => `Slip past ${p.need} owls`, GOAL = p => `Get past ${p.need} of the ${p.d.owls.length} owls unseen`;
-export const PUNCH = ['Seven owls, no witnesses', 'They will say it was the wind', 'Not a feather turned']; PUNCH.toString = () => PUNCH[Math.floor(Math.random() * PUNCH.length)];
+export const PUNCH = ['Big eyes, no witnesses', 'They will say it was the wind', 'Not a feather turned']; PUNCH.toString = () => PUNCH[Math.floor(Math.random() * PUNCH.length)];
 export const END = p => { const n = p.n, all = p.d.owls.length; return n >= all ? 'was seen by nobody at all' : n > 1 ? `got past ${n} of ${all} owls unseen` : n ? 'got past one owl unseen' : 'was seen by every owl in town'; };
 const DAZE = 9.5, EYE = .76;
 
