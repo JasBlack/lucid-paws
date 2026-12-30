@@ -46,7 +46,7 @@ export function createPlay({ scene, world, player, rig, col, audio, C, data, Cat
     },
     thief(p, dt) {
       const R = rival; if (p.st === 'gone') { return; } const near = track.pos(p.home).distanceTo(player.P);
-      if (p.st === 'wait') { const see = S.t < p.b && S.t > p.a - 9 && near < 20; if (see !== R.on) { R.t = p.home; R.show(see); } if (!see) { C.sardine.set({ on: false }); return; }
+      if (p.st === 'wait') { if (S.dream) { if (R.on) R.show(false); C.sardine.set({ on: false }); return; } const see = S.t < p.b && S.t > p.a - 9 && near < 20; if (see !== R.on) { R.t = p.home; R.show(see); } if (!see) { C.sardine.set({ on: false }); return; }
         if (near < 4.6 && (S.t > p.a - 1.6 || Math.abs(track.pos(p.home).y - player.P.y) < .8) || S.near && S.t > p.home + .4) { p.st = 'run'; p.age = 0; R.rate = 1.2; for (const q of pieces) if (q.type === 'dot' && q.st === 'on') { q.k = 0; q.st = 'leave'; } audio.play('thief_yowl', { vol: .8, pan: pan(R.P) }); R.meow = 1; ui.toast(`${p.d.name || 'Haydut'} wants your dinner`, 'Run him down and pounce'); } }
       const still = p.st === 'wait' || p.st === 'taunt' || p.st === 'corner', g = R.t - S.t, f = clamp((R.t - p.home) / (p.b - p.home), 0, 1);
       // ran straight past him: he shrugs and leaves with the fish
@@ -131,6 +131,8 @@ export function createPlay({ scene, world, player, rig, col, audio, C, data, Cat
     medals() { const g = P.goals, n = player.gadgets?.gold.filter(x => x.got).length || 0; return [{ k: 'Fast', ok: G.t <= g.time, v: ui.fmt(G.t, 1), goal: `under ${ui.fmt(g.time)}` }, { k: 'Golden', ok: g.gold > 0 && n >= g.gold, v: `${n}/${g.gold}`, goal: 'find 3 golden sardines' }, { k: 'Stylish', ok: flow.total >= g.style, v: flow.total.toLocaleString('en'), goal: `${g.style.toLocaleString('en')} points` }]; } };
   // he got to the bowl first: he sits in it, full, and watches you arrive
   P.lost = () => pieces.find(p => p.type === 'thief' && !p.done && world.goal);
+  // out of a dream, far ahead of where the cat left the road: the chases catch up with it. Haydut cannot follow anyone into a dream
+  P.dreamt = D => { if (!track) return; S.t = track.find(player.P, 0, 0, 1e4)[0]; S.near = true; for (const p of pieces) { if (p.type === 'dot' && p.st !== 'gone' && S.t > p.b) { p.st = 'gone'; C.dot.show(false); ui.task(null); } if (p.type === 'thief' && p.st !== 'gone' && p.st !== 'fled') { if (D.goal) { p.done = true; p.st = 'fled'; G.gold = true; rival?.flee(true); C.sardine.set({ on: false }); ui.task(null); win(p, 'Home before the thief', 800); } else if (S.t > p.home) { p.home = track.firm(Math.min(p.b - 6, S.t + 2.2)); p.st = 'wait'; rival.t = p.home; rival.show(true); } } } };
   P.feast = () => { const g = world.goal.pos, o = V().copy(player.P).sub(g).setY(0), l = o.length(); if (l < .95) { player.P.copy(g).addScaledVector(l > .05 ? o.divideScalar(l) : V(0, 0, 1), .95); player.v.set(0, 0, 0); } rival.put(V().copy(g).addScaledVector(UP, .08), Math.atan2(-(player.P.x - g.x), -(player.P.z - g.z)) + .5); P.full = true; setTimeout(() => { if (G.over && P.full) { rival.meow = 1; audio.play('meow', { vol: .5, rate: .72 }); } }, 1600); };
   P.after = (dt, cam) => { if (P.full && rival) { time += dt; rival.update(dt, { cat: player.P, camera: cam, time, still: true }); } };
   // the opening shots: he runs with your fish between his teeth

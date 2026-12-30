@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildCourse, SUN, shoreDist } from '../course.js';
 import { buildCity } from '../backdrop.js';
 import { SPOTS } from '../statue.js';
-import { warm, ROOF } from './golden-warm.js';
+import { warm, ROOF } from './golden-warm.js'; import { dreams } from './golden-dream.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z); export const SPIRAL = ['onto the tower scaffold', 'spiral 1', 'spiral hop 2', 'spiral 2', 'spiral hop 3', 'spiral 3', 'spiral hop 4', 'spiral 4', 'spiral hop 5', 'spiral 5', 'spiral hop 6', 'spiral 6', 'spiral hop 7', 'spiral 7', 'spiral hop 8', 'over the railing gap'];
 // the tower has stairs all the way round. Nobody has time for that: there is a cardboard box
 // one long street of roofs, two levels: this one runs to the roof behind the mosque, tower.js goes on from the courtyard
@@ -22,7 +22,9 @@ export const golden = {
   play: [{ type: 'dot', from: 'plank', to: 'broken ridge' }, { type: 'thief', from: 'under the duct', to: 'off the mosque', name: 'Haydut' }],
 };
 // tower.js builds on the plain description above; level 1 itself adds the warm houses, fired-clay tiles and a warmer sun
-export default { ...golden, build: q => warm(first(q)), sun: { ...golden.sun, color: [1, .80, .56], intensity: 5 },
+// The catnip here opens roads (golden-dream.js), so the old stepping stones in the air and the old basket go
+const awake = c => { c.trip = []; c.fish = c.fish.filter(f => !f.tripOnly); c.dreams = dreams(c); c.catnip = c.dreams.map(d => ({ pos: d.nip.clone(), yaw: Math.PI / 2, hook: .82, r: 1.35 })); return c; };
+export default { ...golden, build: q => warm(awake(first(q))), sun: { ...golden.sun, color: [1, .80, .56], intensity: 5 },
   paint: { ...golden.paint, ROOF, BRICK: [1.05, .62, .44, .5], PAVE: [2.05, .78, .40, 1], WOOD: [1.10, 1.02, .52, .85], STREET: [1.05, .92, .78, .7], FELT: [1.55, .80, .46, .9], STONE: [1.10, 1, .86, .8], CONCRETE: [1.12, 1.03, .88, .8], PLASTER: [1.07, 1, .90, .8] },
   sky: { day: { haze: [1.30, .80, .46], glow: [2.8, 1.45, .45], hazeK: .34, zenith: [.26, .98, 1.62], cloud: [1.30, 1.02, .76], disc: [1, .84, .52], ground: [.52, .38, .24] } }, fog: [1.04, .76, .50, .00036], ambient: [[1.0, .94, .88], [.70, .54, .40]],
   grade: { ...golden.grade, saturation: 1.52, sunColor: [1, .82, .52], shadowTint: [.95, .98, 1.06], highlightTint: [1.04, 1.0, .92] } };

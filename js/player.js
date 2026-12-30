@@ -84,7 +84,7 @@ export class Player {
   _ground(h, I) { I = this.#beam(I);
     if (this.flop) return this.#flopStep(h);
     const wl = Math.min(1, I.wish.length()), fast = this.fast(), up = this.wantUp ? 1 : 0; const pu = this.upright; this.upright = up ? Math.min(1, pu + h * 2.6) : Math.max(0, pu - h * 3.6); this.P.addScaledVector(this.F(), -(this.upright - pu) * .12);
-    let top = up || pu > .3 ? .85 * (1 + 2 * this.trip) * (I.sprint ? 1.5 : 1) : (I.sprint ? RUN : 2 + this.trip) * this.stat.speed * fast; if (wl < .55 && !up) top = Math.min(top, .75 + wl * 1.2); let want = wl > .08 ? top * (wl < .55 || up ? Math.max(.5, wl) : 1) : 0;
+    let top = up || pu > .3 ? .85 * (1 + 2 * this.trip) * (I.sprint ? 1.5 : 1) : (I.sprint ? RUN : 2 + this.trip) * this.stat.speed * fast; if (wl < .55 && !up) top = Math.min(top, .75 + wl * 1.2); if (this.dream > 0 && !up) top = top * (1 + .10 * this.dream) + clamp(-this.v.y * 1.5, 0, 3.2) * this.dream; /* a dream road runs well, downhill most of all */ let want = wl > .08 ? top * (wl < .55 || up ? Math.max(.5, wl) : 1) : 0;
     if (this.buf > 0 && this.speed <= 1.3 && this.upright < .3) this.charging = true;
     if (this.charging) { this.charge = Math.min(1, this.charge + h / .42); want *= .15; } if (this.eat) want = 0;
     { const roofed = !!this.low && !!this.col.ray(V().copy(this.P).addScaledVector(UP, .09), UP, .23); let start = false; // under something the cat stays down, whatever the keys say
@@ -94,7 +94,7 @@ export class Player {
       if (this.slideT > 0) { const dn = -this.v.y / Math.max(.5, this.speed); this.slideT -= h * (dn > .12 && I.low ? .25 : 1); if (roofed) this.slideT = Math.max(this.slideT, .12); want = this.speed + clamp(dn * 11 - 1.9, -3, 5) * h; if (this.speed < 1.2) this.slideT = 0; }
       else if (I.low && !up) { if (!this.low) this.low = 1; want = Math.min(want, 1.05); } else if (this.low && !roofed) this.low = 0; else if (roofed) want = Math.min(want, 1.4); }
     if (wl > .08) { let ty = Math.atan2(-I.wish.x, -I.wish.z); if (this.defl > 0 && this.dT && this.dT.dot(I.wish) > -.35 * wl) ty = Math.atan2(-this.dT.x, -this.dT.z); const d = wrap(ty - this.yaw), rate = this.speed < .4 ? 9 : clamp(11 - this.speed * 1.0, 3.6, 10); this.yaw += clamp(d, -rate * h, rate * h) * Math.min(1, .35 + Math.abs(d) * 2.2); want *= clamp(1.25 - Math.abs(d) * .62, .12, 1); }
-    if (this.roll) want = Math.max(want, Math.min(this.speed, 5)); const acc = this.slideT > 0 ? 26 : want > this.speed ? (this.speed > 2.6 ? 7 : 10.5) * fast : (want < .05 ? 13 : 9); this.speed += clamp(want - this.speed, -acc * h, acc * h);
+    if (this.roll) want = Math.max(want, Math.min(this.speed, 5)); if (this.perch && wl > .4 && this.speed < 5.2) this.speed = Math.min(5.2, this.speed + 22 * h); /* a stork throws the cat on */ const acc = this.slideT > 0 ? 26 : want > this.speed ? (this.speed > 2.6 ? 7 : 10.5) * fast : (want < .05 ? 13 : 9); this.speed += clamp(want - this.speed, -acc * h, acc * h);
     const F = this.F(), slope = V().copy(F).addScaledVector(this.N, -F.dot(this.N)).normalize(); this.v.copy(slope).multiplyScalar(this.speed);
     const steep = Math.acos(clamp(this.N.y, -1, 1)); if (steep > .67 && (this.surf === SURF.TILE)) this.v.add(V(this.N.x * this.N.y, -(1 - this.N.y * this.N.y), this.N.z * this.N.y).multiplyScalar((steep - .62) * 5));
     this.P.addScaledVector(this.v, h);
